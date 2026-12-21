@@ -1,0 +1,376 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Reusable Security Primitives ===
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStringBounded(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumberRange(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || ((data[field] is int || data[field] is float) && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidScoreMap(scores) {
+      return scores is map
+        && scores.keys().hasAll(['C1', 'C2', 'C3', 'C4', 'C5'])
+        && scores.keys().hasOnly(['C1', 'C2', 'C3', 'C4', 'C5'])
+        && scores.C1 is int && scores.C1 >= 1 && scores.C1 <= 5
+        && scores.C2 is int && scores.C2 >= 1 && scores.C2 <= 5
+        && scores.C3 is int && scores.C3 >= 1 && scores.C3 <= 5
+        && scores.C4 is int && scores.C4 >= 1 && scores.C4 <= 5
+        && scores.C5 is int && scores.C5 >= 1 && scores.C5 <= 5;
+    }
+
+    function isValidStringList(arr, maxSize, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxSize
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    function isValidMapList(arr, maxSize) {
+      return arr is list
+        && arr.size() <= maxSize
+        && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // === Entity Validation Blueprints ===
+    function isValidUserProfile(data, userId) {
+      return data.uid == userId
+        && isValidId(data.uid)
+        && isStringBounded(data.name, 1, 120)
+        && isStringBounded(data.email, 3, 200)
+        && isStringBounded(data.initials, 1, 4)
+        && isStringBounded(data.semester, 1, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.defaultMethod in ['smart']
+        && data.hasSeenMigrationPrompt is bool
+        && isOptionalStringBounded(data, 'migratedLocalAt', 64)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourse(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isStringBounded(data.code, 1, 24)
+        && isStringBounded(data.name, 1, 160)
+        && isStringBounded(data.lecturer, 1, 160)
+        && data.sks is int && data.sks >= 1 && data.sks <= 10
+        && data.accentColor in ['medium', 'ai-violet', 'success', 'high', 'crimson', 'low']
+        && data.hexColor is string && data.hexColor.size() == 7 && data.hexColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isStringBounded(data.title, 1, 240)
+        && isOptionalStringBounded(data, 'shortTitle', 120)
+        && isStringBounded(data.description, 0, 2000)
+        && isStringBounded(data.courseCode, 1, 24)
+        && isStringBounded(data.dueDate, 1, 64)
+        && data.status in ['Belum Mulai', 'Dikerjakan', 'Selesai']
+        && data.progress is int && data.progress >= 0 && data.progress <= 100
+        && isOptionalNumberRange(data, 'estimatedHours', 0, 500)
+        && data.isTeamTask is bool
+        && isOptionalNumberRange(data, 'gradeWeightPercent', 0, 100)
+        && isValidScoreMap(data.scores)
+        && isStringBounded(data.createdAtIso, 1, 64)
+        && isOptionalStringBounded(data, 'completedAt', 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubtask(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.step is int && data.step >= 1 && data.step <= 50
+        && isStringBounded(data.title, 1, 240)
+        && isStringBounded(data.description, 0, 1200)
+        && data.estimatedMinutes is int && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 2400
+        && data.priority in ['high', 'medium', 'low']
+        && data.completed is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiAnalysis(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isStringBounded(data.overview, 1, 2000)
+        && isValidStringList(data.riskAlerts, 10, 500)
+        && isValidMapList(data.recommendedOrder, 10)
+        && isValidStringList(data.weeklyFocus, 10, 500)
+        && isStringBounded(data.model, 1, 80)
+        && isStringBounded(data.updatedAtLabel, 1, 80)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAiBreakdown(data, userId, taskId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.taskId == taskId
+        && isValidId(data.taskId)
+        && isStringBounded(data.summary, 0, 2000)
+        && (data.estimatedTotalHours is int || data.estimatedTotalHours is float)
+        && data.estimatedTotalHours >= 0 && data.estimatedTotalHours <= 500
+        && isValidStringList(data.tips, 10, 500)
+        && isStringBounded(data.model, 1, 80)
+        && isStringBounded(data.updatedAtLabel, 1, 80)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiHistory(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.type in ['Analisis Prioritas', 'Breakdown Subtugas']
+        && isStringBounded(data.title, 1, 240)
+        && isStringBounded(data.summary, 0, 2000)
+        && isStringBounded(data.model, 1, 80)
+        && isStringBounded(data.timestampLabel, 1, 80)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSmartEvaluation(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isStringBounded(data.timestamp, 1, 64)
+        && (data.avgScore is int || data.avgScore is float)
+        && data.avgScore >= 0 && data.avgScore <= 100
+        && data.activeCount is int && data.activeCount >= 0 && data.activeCount <= 5000
+        && data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 5000
+        && data.criticalCount is int && data.criticalCount >= 0 && data.criticalCount <= 5000
+        && isStringBounded(data.reason, 1, 240)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTopsisComparison(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isStringBounded(data.timestamp, 1, 64)
+        && isStringBounded(data.summary, 0, 1000)
+        && isValidMapList(data.smartRankings, 100)
+        && isValidMapList(data.topsisRankings, 100)
+        && data.createdAt is timestamp;
+    }
+
+    // === Strict User-Isolated Collections ===
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll(['uid', 'name', 'email', 'initials', 'semester', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'name', 'email', 'initials', 'semester', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'initials', 'semester', 'updatedAt']);
+      allow delete: if false;
+
+      // User preferences & migration state
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(settingId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'defaultMethod', 'hasSeenMigrationPrompt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'defaultMethod', 'hasSeenMigrationPrompt', 'migratedLocalAt', 'updatedAt'])
+          && isValidPreferences(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(settingId)
+          && isOwner(userId)
+          && isValidPreferences(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['defaultMethod', 'hasSeenMigrationPrompt', 'migratedLocalAt', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Per-user courses
+      match /courses/{courseId} {
+        allow get: if isValidId(userId) && isValidId(courseId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(courseId)
+          && isVerifiedOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'code', 'name', 'lecturer', 'sks', 'accentColor', 'hexColor', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'code', 'name', 'lecturer', 'sks', 'accentColor', 'hexColor', 'createdAt', 'updatedAt'])
+          && isValidCourse(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(courseId)
+          && isVerifiedOwner(userId)
+          && isValidCourse(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'lecturer', 'sks', 'accentColor', 'hexColor', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(courseId) && isVerifiedOwner(userId);
+      }
+
+      // Per-user tasks
+      match /tasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(taskId)
+          && isVerifiedOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'title', 'description', 'courseCode', 'dueDate', 'status', 'progress', 'isTeamTask', 'scores', 'createdAtIso', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'title', 'shortTitle', 'description', 'courseCode', 'dueDate', 'status', 'progress', 'estimatedHours', 'isTeamTask', 'gradeWeightPercent', 'scores', 'createdAtIso', 'completedAt', 'createdAt', 'updatedAt'])
+          && isValidTask(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(taskId)
+          && isVerifiedOwner(userId)
+          && isValidTask(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().createdAtIso == existing().createdAtIso
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'shortTitle', 'description', 'courseCode', 'dueDate', 'status', 'progress', 'estimatedHours', 'isTeamTask', 'gradeWeightPercent', 'scores', 'completedAt', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(taskId) && isVerifiedOwner(userId);
+
+        // Per-task subtasks (Master Gate verifies parent task exists & belongs to user)
+        match /subtasks/{subtaskId} {
+          allow get: if isValidId(userId) && isValidId(taskId) && isValidId(subtaskId) && isOwner(userId);
+          allow list: if isValidId(taskId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isValidId(userId) && isValidId(taskId) && isValidId(subtaskId)
+            && isVerifiedOwner(userId)
+            && incoming().keys().hasAll(['ownerId', 'step', 'title', 'description', 'estimatedMinutes', 'priority', 'completed', 'updatedAt'])
+            && incoming().keys().hasOnly(['ownerId', 'step', 'title', 'description', 'estimatedMinutes', 'priority', 'completed', 'updatedAt'])
+            && isValidSubtask(incoming(), userId)
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/tasks/$(taskId));
+          allow update: if isValidId(userId) && isValidId(taskId) && isValidId(subtaskId)
+            && isVerifiedOwner(userId)
+            && isValidSubtask(incoming(), userId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['step', 'title', 'description', 'estimatedMinutes', 'priority', 'completed', 'updatedAt'])
+            && exists(/databases/$(database)/documents/users/$(userId)/tasks/$(taskId));
+          allow delete: if isValidId(userId) && isValidId(taskId) && isValidId(subtaskId) && isVerifiedOwner(userId);
+        }
+      }
+
+      // Per-user AI priority analyses
+      match /aiAnalyses/{analysisId} {
+        allow get: if isValidId(userId) && isValidId(analysisId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(analysisId)
+          && isVerifiedOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'overview', 'riskAlerts', 'recommendedOrder', 'weeklyFocus', 'model', 'updatedAtLabel', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'overview', 'riskAlerts', 'recommendedOrder', 'weeklyFocus', 'model', 'updatedAtLabel', 'createdAt'])
+          && isValidAiAnalysis(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(analysisId) && isVerifiedOwner(userId);
+      }
+
+      // Per-user AI breakdown metadata per task
+      match /aiBreakdowns/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(taskId)
+          && isVerifiedOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'taskId', 'summary', 'estimatedTotalHours', 'tips', 'model', 'updatedAtLabel', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'taskId', 'summary', 'estimatedTotalHours', 'tips', 'model', 'updatedAtLabel', 'updatedAt'])
+          && isValidAiBreakdown(incoming(), userId, taskId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(taskId)
+          && isVerifiedOwner(userId)
+          && isValidAiBreakdown(incoming(), userId, taskId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().taskId == existing().taskId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'estimatedTotalHours', 'tips', 'model', 'updatedAtLabel', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(taskId) && isVerifiedOwner(userId);
+      }
+
+      // Per-user AI consultation history
+      match /aiHistory/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(entryId)
+          && isVerifiedOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'type', 'title', 'summary', 'model', 'timestampLabel', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'type', 'title', 'summary', 'model', 'timestampLabel', 'createdAt'])
+          && isValidAiHistory(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(entryId) && isVerifiedOwner(userId);
+      }
+
+      // Per-user SMART evaluation history snapshots
+      match /smartEvaluations/{evaluationId} {
+        allow get: if isValidId(userId) && isValidId(evaluationId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(evaluationId)
+          && isVerifiedOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'timestamp', 'avgScore', 'activeCount', 'completedCount', 'criticalCount', 'reason', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'timestamp', 'avgScore', 'activeCount', 'completedCount', 'criticalCount', 'reason', 'createdAt'])
+          && isValidSmartEvaluation(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(evaluationId) && isVerifiedOwner(userId);
+      }
+
+      // Reserved for Phase 3: SMART vs TOPSIS comparison history
+      match /topsisComparisons/{comparisonId} {
+        allow get: if isValidId(userId) && isValidId(comparisonId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(comparisonId)
+          && isVerifiedOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'timestamp', 'summary', 'smartRankings', 'topsisRankings', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'timestamp', 'summary', 'smartRankings', 'topsisRankings', 'createdAt'])
+          && isValidTopsisComparison(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(comparisonId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,581 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mata Kuliah — TaskWise AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="dd65affca7ab10a3===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#090D16',
+        'background-secondary': '#0E1422',
+        'sidebar': '#0B1120',
+        'surface': '#121C2E',
+        'surface-elevated': '#17243A',
+        'border': '#26354B',
+        'on-surface': '#F1F5F9',
+        'on-surface-secondary': '#94A3B8',
+        'on-surface-muted': '#77859A',
+        'crimson': '#E53945',
+        'crimson-hover': '#BB152B',
+        'crimson-tint': '#2B1615',
+        'crimson-text': '#FF8887',
+        'ai-violet': '#8B5CF6',
+        'ai-violet-tint': '#23005C',
+        'ai-violet-text': '#B89BFF',
+        'critical': '#F43F5E',
+        'critical-tint': '#3B0A18',
+        'high': '#F59E0B',
+        'high-tint': '#2E1E04',
+        'medium': '#38BDF8',
+        'medium-tint': '#0B2538',
+        'low': '#94A3B8',
+        'low-tint': '#1E293B',
+        'success': '#10B981',
+        'success-tint': '#062B20',
+        'white': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'page-enter': '240ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+        'bar-fill': '650ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'page-enter': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'bar-fill': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'page-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'bar-fill': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes twFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes twScaleIn { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes twGrowWidth { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .tw-enter { animation: twFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tw-scale-in { animation: twScaleIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .tw-bar-x { transform-origin: left center; animation: twGrowWidth 650ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .sidebar-collapsed .sidebar-label { display: none; }
+    .sidebar-collapsed .sidebar-nav-item { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-background">
+
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" hidden onclick="toggleSidebar()" class="fixed inset-0 bg-background/80 z-40 lg:hidden transition-opacity duration-surface-enter"></div>
+
+    <!-- Collapsible Sidebar (Shared Shell) -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-60 bg-sidebar border-r border-border flex flex-col justify-between p-gutter-md transform -translate-x-full lg:translate-x-0 lg:static lg:min-h-screen transition-all duration-surface-enter shrink-0">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between px-2 pt-1">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded bg-crimson-tint border border-crimson/40 flex items-center justify-center shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 7L12 3L20 7L12 11L4 7Z" stroke="#E53945" stroke-width="2" stroke-linejoin="round"></path>
+                <path d="M4 12L12 16L20 12" stroke="#F1F5F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M4 17L12 21L20 17" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label truncate">
+              <span class="font-headline text-title-sm text-on-surface block leading-tight" data-design-text-token="title-sm">TaskWise AI</span>
+              <span class="font-label text-label-sm text-on-surface-muted block" data-design-text-token="label-sm">Academic Productivity</span>
+            </div>
+          </div>
+          <button type="button" onclick="toggleDesktopSidebar()" aria-label="Ciutkan atau lebarkan sidebar" class="hidden lg:inline-flex p-1 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface transition-colors duration-state-change">
+            <span id="sidebar-collapse-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+          </button>
+          <button type="button" onclick="toggleSidebar()" aria-label="Tutup menu" class="lg:hidden p-1 text-on-surface-secondary hover:text-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" title="Overview" class="sidebar-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface font-label text-label-lg transition-all duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0 transition-colors duration-state-change group-hover:text-crimson-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-lg">Overview</span>
+          </a>
+          <a href="../tugas-smart/TugasSmart.html" title="Tugas &amp; SMART" class="sidebar-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface font-label text-label-lg transition-all duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0 transition-colors duration-state-change group-hover:text-crimson-text" aria-hidden="true">task_alt</span>
+            <span class="sidebar-label" data-design-text-token="label-lg">Tugas &amp; SMART</span>
+          </a>
+          <a href="../mata-kuliah/MataKuliah.html" aria-current="page" title="Mata Kuliah" class="sidebar-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded bg-crimson-tint border border-crimson/30 text-crimson-text font-label text-label-lg transition-all duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">menu_book</span>
+            <span class="sidebar-label" data-design-text-token="label-lg">Mata Kuliah</span>
+          </a>
+          <a href="../asisten-ai/AsistenAI.html" title="Asisten AI" class="sidebar-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface font-label text-label-lg transition-all duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-ai-violet-text shrink-0" aria-hidden="true">auto_awesome</span>
+            <span class="sidebar-label" data-design-text-token="label-lg">Asisten AI</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-md border-t border-border flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-2.5 px-2 py-1.5">
+          <div class="w-8 h-8 rounded-full bg-surface-elevated border border-border flex items-center justify-center font-mono text-mono-sm text-on-surface shrink-0">NK</div>
+          <div class="sidebar-label min-w-0 flex-1">
+            <p class="font-label text-label-sm text-on-surface truncate" data-design-text-token="label-sm">Nadia Kusuma</p>
+            <p class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">nadia.kusuma@ui.ac.id</p>
+          </div>
+        </div>
+        <div class="sidebar-label flex items-center gap-1">
+          <button type="button" onclick="showToast(&#39;Pengaturan profil tersedia di versi akun penuh.&#39;)" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-sm">Pengaturan</span>
+          </button>
+          <a href="../login/Login.html" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded text-on-surface-secondary hover:bg-critical-tint hover:text-critical font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-sm">Keluar</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Page Header -->
+      <header class="bg-background-secondary border-b border-border px-gutter-md lg:px-gutter-xl py-gutter-md">
+        <div class="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="toggleSidebar()" aria-label="Buka navigasi" class="lg:hidden p-2 rounded bg-surface border border-border text-on-surface">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+            </button>
+            <div>
+              <p class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">TaskWise AI / Mata Kuliah</p>
+              <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Mata Kuliah</h1>
+              <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Kelola mata kuliah dan kelompok tugas akademik.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="openCourseModal()" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-crimson hover:bg-crimson-hover active:scale-[0.98] text-background font-label text-label-lg font-semibold transition-all duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Tambah Mata Kuliah</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 px-gutter-md lg:px-gutter-xl py-gutter-lg pb-24">
+        <div class="max-w-[1280px] mx-auto flex flex-col gap-gutter-lg">
+
+          <!-- Summary Strip -->
+          <div class="tw-enter flex flex-wrap items-center justify-between gap-gutter-sm bg-surface border border-border rounded-md px-gutter-lg py-gutter-md">
+            <div class="flex flex-wrap items-center gap-gutter-lg">
+              <div>
+                <span class="font-label text-label-sm text-on-surface-secondary block">Total Mata Kuliah</span>
+                <span id="course-count-label" class="font-mono text-mono-lg text-on-surface tabular-nums">6 Aktif</span>
+              </div>
+              <div class="h-8 w-px bg-border hidden sm:block"></div>
+              <div>
+                <span class="font-label text-label-sm text-on-surface-secondary block">Total SKS Semester 5</span>
+                <span class="font-mono text-mono-lg text-on-surface tabular-nums">20 SKS</span>
+              </div>
+              <div class="h-8 w-px bg-border hidden sm:block"></div>
+              <div>
+                <span class="font-label text-label-sm text-on-surface-secondary block">Rata-rata Penyelesaian</span>
+                <span class="font-mono text-mono-lg text-success tabular-nums">61%</span>
+              </div>
+            </div>
+            <div class="relative flex items-center w-full sm:w-64">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+              <input id="course-search" type="search" oninput="filterCourses()" placeholder="Cari mata kuliah atau dosen..." class="w-full pl-9 pr-3 py-2 rounded bg-background-secondary border border-border text-on-surface placeholder-on-surface-muted font-body text-body-sm focus:border-crimson focus-visible:ring-2 focus-visible:ring-crimson focus:outline-none transition-colors duration-state-change">
+            </div>
+          </div>
+
+          <!-- Empty State (hidden unless search has 0 matches) -->
+          <div id="courses-empty" hidden class="tw-enter bg-surface border border-border rounded-md p-gutter-xl text-center flex flex-col items-center gap-3">
+            <span class="w-12 h-12 rounded-md bg-surface-elevated border border-border flex items-center justify-center text-on-surface-muted">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">menu_book</span>
+            </span>
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface">Mata kuliah tidak ditemukan</h2>
+              <p class="font-body text-body-sm text-on-surface-secondary mt-1">Coba kata kunci lain atau tambahkan mata kuliah baru.</p>
+            </div>
+            <button type="button" onclick="document.getElementById(&#39;course-search&#39;).value=&#39;&#39;; filterCourses();" class="px-4 py-2 rounded bg-surface-elevated border border-border text-on-surface hover:bg-border font-label text-label-sm transition-colors duration-state-change">Reset Pencarian</button>
+          </div>
+
+          <!-- Course Cards Grid (6 Realistic Courses) -->
+          <section id="courses-grid" aria-label="Daftar mata kuliah" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+
+            <!-- Course 1 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="tw-enter bg-surface border border-border hover:border-medium/50 hover:-translate-y-0.5 rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-all duration-state-change" style="animation-delay: 40ms;">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-medium" aria-hidden="true"></span>
+                    <span class="font-mono text-mono-sm text-medium" data-design-text-token="mono-sm">IF-304 • 3 SKS</span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Kecerdasan Buatan</h2>
+                  <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Dr. Hendra Wijaya, M.Kom.</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="openCourseModal()" aria-label="Edit mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+                  <button type="button" onclick="deleteCourseCard(this)" aria-label="Hapus mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-critical-tint hover:text-critical transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                </div>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-secondary">4 Tugas (3 selesai)</span>
+                  <span class="font-mono text-mono-sm text-on-surface tabular-nums">75%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-background-secondary overflow-hidden">
+                  <div class="tw-bar-x h-full bg-medium rounded-full w-3/4" style="animation-delay: 120ms;"></div>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-border flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded-sm bg-critical-tint text-critical font-label text-label-sm">1 Kritis</span>
+                <a href="../tugas-smart/TugasSmart.html" class="font-label text-label-sm text-on-surface hover:text-crimson-text transition-colors duration-state-change">Lihat Tugas →</a>
+              </footer>
+            </article>
+
+            <!-- Course 2 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="tw-enter bg-surface border border-border hover:border-ai-violet/50 hover:-translate-y-0.5 rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-all duration-state-change" style="animation-delay: 85ms;">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-ai-violet" aria-hidden="true"></span>
+                    <span class="font-mono text-mono-sm text-ai-violet-text" data-design-text-token="mono-sm">IF-301 • 4 SKS</span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Basis Data Lanjut</h2>
+                  <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Prof. Siti Aminah, Ph.D.</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="openCourseModal()" aria-label="Edit mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+                  <button type="button" onclick="deleteCourseCard(this)" aria-label="Hapus mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-critical-tint hover:text-critical transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                </div>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-secondary">3 Tugas (2 selesai)</span>
+                  <span class="font-mono text-mono-sm text-on-surface tabular-nums">67%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-background-secondary overflow-hidden">
+                  <div class="tw-bar-x h-full bg-ai-violet rounded-full w-2/3" style="animation-delay: 165ms;"></div>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-border flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded-sm bg-critical-tint text-critical font-label text-label-sm">1 Kritis</span>
+                <a href="../tugas-smart/TugasSmart.html" class="font-label text-label-sm text-on-surface hover:text-crimson-text transition-colors duration-state-change">Lihat Tugas →</a>
+              </footer>
+            </article>
+
+            <!-- Course 3 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="tw-enter bg-surface border border-border hover:border-success/50 hover:-translate-y-0.5 rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-all duration-state-change" style="animation-delay: 130ms;">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true"></span>
+                    <span class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">IF-305 • 4 SKS</span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Rekayasa Perangkat Lunak</h2>
+                  <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Budi Santoso, M.T.</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="openCourseModal()" aria-label="Edit mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+                  <button type="button" onclick="deleteCourseCard(this)" aria-label="Hapus mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-critical-tint hover:text-critical transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                </div>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-secondary">4 Tugas (2 selesai)</span>
+                  <span class="font-mono text-mono-sm text-on-surface tabular-nums">50%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-background-secondary overflow-hidden">
+                  <div class="tw-bar-x h-full bg-success rounded-full w-1/2" style="animation-delay: 210ms;"></div>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-border flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded-sm bg-high-tint text-high font-label text-label-sm">1 Tinggi</span>
+                <a href="../tugas-smart/TugasSmart.html" class="font-label text-label-sm text-on-surface hover:text-crimson-text transition-colors duration-state-change">Lihat Tugas →</a>
+              </footer>
+            </article>
+
+            <!-- Course 4 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="tw-enter bg-surface border border-border hover:border-high/50 hover:-translate-y-0.5 rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-all duration-state-change" style="animation-delay: 175ms;">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-high" aria-hidden="true"></span>
+                    <span class="font-mono text-mono-sm text-high" data-design-text-token="mono-sm">IF-302 • 3 SKS</span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Jaringan Komputer</h2>
+                  <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Rizky Pratama, M.Sc.</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="openCourseModal()" aria-label="Edit mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+                  <button type="button" onclick="deleteCourseCard(this)" aria-label="Hapus mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-critical-tint hover:text-critical transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                </div>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-secondary">3 Tugas (1 selesai)</span>
+                  <span class="font-mono text-mono-sm text-on-surface tabular-nums">33%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-background-secondary overflow-hidden">
+                  <div class="tw-bar-x h-full bg-high rounded-full w-1/3" style="animation-delay: 255ms;"></div>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-border flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded-sm bg-high-tint text-high font-label text-label-sm">1 Tinggi</span>
+                <a href="../tugas-smart/TugasSmart.html" class="font-label text-label-sm text-on-surface hover:text-crimson-text transition-colors duration-state-change">Lihat Tugas →</a>
+              </footer>
+            </article>
+
+            <!-- Course 5 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="tw-enter bg-surface border border-border hover:border-crimson/50 hover:-translate-y-0.5 rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-all duration-state-change" style="animation-delay: 220ms;">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-crimson" aria-hidden="true"></span>
+                    <span class="font-mono text-mono-sm text-crimson-text" data-design-text-token="mono-sm">IF-308 • 3 SKS</span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Interaksi Manusia &amp; Komputer</h2>
+                  <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Dewi Lestari, M.Ds.</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="openCourseModal()" aria-label="Edit mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+                  <button type="button" onclick="deleteCourseCard(this)" aria-label="Hapus mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-critical-tint hover:text-critical transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                </div>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-secondary">2 Tugas (1 selesai)</span>
+                  <span class="font-mono text-mono-sm text-on-surface tabular-nums">50%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-background-secondary overflow-hidden">
+                  <div class="tw-bar-x h-full bg-crimson rounded-full w-1/2" style="animation-delay: 300ms;"></div>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-border flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded-sm bg-medium-tint text-medium font-label text-label-sm">1 Sedang</span>
+                <a href="../tugas-smart/TugasSmart.html" class="font-label text-label-sm text-on-surface hover:text-crimson-text transition-colors duration-state-change">Lihat Tugas →</a>
+              </footer>
+            </article>
+
+            <!-- Course 6 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="tw-enter bg-surface border border-border hover:border-on-surface-muted hover:-translate-y-0.5 rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-all duration-state-change" style="animation-delay: 265ms;">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-on-surface-secondary" aria-hidden="true"></span>
+                    <span class="font-mono text-mono-sm text-on-surface-secondary" data-design-text-token="mono-sm">KU-201 • 3 SKS</span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Metodologi Penelitian</h2>
+                  <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Dr. Agus Salim, M.Si.</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="openCourseModal()" aria-label="Edit mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+                  <button type="button" onclick="deleteCourseCard(this)" aria-label="Hapus mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-critical-tint hover:text-critical transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                </div>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-secondary">2 Tugas (2 selesai)</span>
+                  <span class="font-mono text-mono-sm text-success tabular-nums">100%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-background-secondary overflow-hidden">
+                  <div class="tw-bar-x h-full bg-success rounded-full w-full" style="animation-delay: 345ms;"></div>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-border flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded-sm bg-success-tint text-success font-label text-label-sm">Tuntas</span>
+                <a href="../tugas-smart/TugasSmart.html" class="font-label text-label-sm text-on-surface hover:text-crimson-text transition-colors duration-state-change">Lihat Tugas →</a>
+              </footer>
+            </article>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add/Edit Course Modal -->
+  <div id="course-modal" hidden class="fixed inset-0 z-50 bg-background/80 flex items-center justify-center p-gutter-md">
+    <div role="dialog" aria-modal="true" aria-labelledby="course-modal-title" class="tw-scale-in bg-surface border border-border rounded-md w-full max-w-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between border-b border-border pb-gutter-sm">
+        <h2 id="course-modal-title" class="font-headline text-headline-md text-on-surface">Tambah / Ubah Mata Kuliah</h2>
+        <button type="button" onclick="closeCourseModal()" aria-label="Tutup modal" class="p-1 text-on-surface-secondary hover:text-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <div class="flex flex-col gap-gutter-sm">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface-secondary">Kode Mata Kuliah</span>
+          <input id="modal-course-code" type="text" value="IF-309" class="px-3 py-2 rounded bg-background-secondary border border-border text-on-surface font-mono text-mono-sm focus:border-crimson focus-visible:ring-2 focus-visible:ring-crimson focus:outline-none transition-colors duration-state-change">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface-secondary">Nama Mata Kuliah</span>
+          <input id="modal-course-name" type="text" value="Sistem Terdistribusi" class="px-3 py-2 rounded bg-background-secondary border border-border text-on-surface font-body text-body-md focus:border-crimson focus-visible:ring-2 focus-visible:ring-crimson focus:outline-none transition-colors duration-state-change">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface-secondary">Dosen Pengampu</span>
+          <input id="modal-course-lecturer" type="text" value="Dr. Hendra Wijaya, M.Kom." class="px-3 py-2 rounded bg-background-secondary border border-border text-on-surface font-body text-body-md focus:border-crimson focus-visible:ring-2 focus-visible:ring-crimson focus:outline-none transition-colors duration-state-change">
+        </label>
+      </div>
+      <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-border">
+        <button type="button" onclick="closeCourseModal()" class="px-4 py-2 rounded bg-surface-elevated border border-border text-on-surface hover:bg-border font-label text-label-sm transition-colors duration-state-change">Batal</button>
+        <button type="button" onclick="saveCourse()" class="px-4 py-2 rounded bg-crimson hover:bg-crimson-hover active:scale-[0.98] text-background font-label text-label-sm font-semibold transition-all duration-state-change">Simpan Mata Kuliah</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="tw-toast" hidden role="status" aria-live="polite" class="tw-enter fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-md bg-surface-elevated border border-border text-on-surface font-label text-label-sm shadow-lg">
+    <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check_circle</span>
+    <span id="tw-toast-msg">Perubahan disimpan.</span>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('-translate-x-full');
+      const b = document.getElementById('sidebar-backdrop');
+      b.hidden = !b.hidden;
+    }
+    function toggleDesktopSidebar() {
+      const sidebar = document.getElementById('app-sidebar');
+      const icon = document.getElementById('sidebar-collapse-icon');
+      const collapsed = sidebar.classList.toggle('sidebar-collapsed');
+      sidebar.classList.toggle('w-60', !collapsed);
+      sidebar.classList.toggle('w-[72px]', collapsed);
+      icon.textContent = collapsed ? 'chevron_right' : 'chevron_left';
+    }
+    function openCourseModal() { document.getElementById('course-modal').hidden = false; }
+    function closeCourseModal() { document.getElementById('course-modal').hidden = true; }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('tw-toast');
+      document.getElementById('tw-toast-msg').textContent = msg;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
+    }
+
+    function filterCourses() {
+      const q = document.getElementById('course-search').value.trim().toLowerCase();
+      const cards = document.querySelectorAll('#courses-grid article');
+      let visible = 0;
+      cards.forEach((card) => {
+        const match = !q || card.textContent.toLowerCase().includes(q);
+        card.hidden = !match;
+        if (match) visible++;
+      });
+      document.getElementById('courses-empty').hidden = visible > 0;
+      document.getElementById('course-count-label').textContent = visible + ' Aktif';
+    }
+
+    function deleteCourseCard(btn) {
+      const card = btn.closest('article');
+      card.style.opacity = '0';
+      card.style.transform = 'scale(0.97)';
+      setTimeout(() => {
+        card.remove();
+        filterCourses();
+        showToast('Mata kuliah dihapus.');
+      }, 180);
+    }
+
+    function saveCourse() {
+      const code = document.getElementById('modal-course-code').value.trim() || 'IF-309';
+      const name = document.getElementById('modal-course-name').value.trim() || 'Mata Kuliah Baru';
+      const lecturer = document.getElementById('modal-course-lecturer').value.trim() || 'Dosen Pengampu';
+      const grid = document.getElementById('courses-grid');
+      const article = document.createElement('article');
+      article.className = 'tw-enter bg-surface border border-border hover:border-medium/50 hover:-translate-y-0.5 rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-all duration-state-change';
+      article.innerHTML = `
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-medium" aria-hidden="true"></span>
+              <span class="font-mono text-mono-sm text-medium">${code} • 3 SKS</span>
+            </div>
+            <h2 class="font-title text-title-sm text-on-surface">${name}</h2>
+            <p class="font-body text-body-sm text-on-surface-secondary">${lecturer}</p>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="openCourseModal()" aria-label="Edit mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+            <button type="button" onclick="deleteCourseCard(this)" aria-label="Hapus mata kuliah" class="p-1.5 rounded text-on-surface-muted hover:bg-critical-tint hover:text-critical transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+          </div>
+        </header>
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-secondary">0 Tugas</span>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-background-secondary overflow-hidden">
+            <div class="tw-bar-x h-full bg-medium rounded-full" style="width: 0%;"></div>
+          </div>
+        </div>
+        <footer class="pt-gutter-sm border-t border-border flex items-center justify-between">
+          <span class="px-2 py-0.5 rounded-sm bg-low-tint text-on-surface-secondary font-label text-label-sm">Baru</span>
+          <a href="../tugas-smart/TugasSmart.html" class="font-label text-label-sm text-on-surface hover:text-crimson-text transition-colors duration-state-change">Lihat Tugas →</a>
+        </footer>`;
+      grid.prepend(article);
+      closeCourseModal();
+      filterCourses();
+      showToast('Mata kuliah ' + code + ' ditambahkan.');
+    }
+  </script>
+
+
+</body></html>

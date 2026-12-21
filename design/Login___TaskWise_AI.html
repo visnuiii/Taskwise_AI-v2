@@ -1,0 +1,354 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk — TaskWise AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="dd65affca7ab10a3===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#090D16',
+        'background-secondary': '#0E1422',
+        'sidebar': '#0B1120',
+        'surface': '#121C2E',
+        'surface-elevated': '#17243A',
+        'border': '#26354B',
+        'on-surface': '#F1F5F9',
+        'on-surface-secondary': '#94A3B8',
+        'on-surface-muted': '#77859A',
+        'crimson': '#E53945',
+        'crimson-hover': '#BB152B',
+        'crimson-tint': '#2B1615',
+        'crimson-text': '#FF8887',
+        'ai-violet': '#8B5CF6',
+        'ai-violet-tint': '#23005C',
+        'ai-violet-text': '#B89BFF',
+        'critical': '#F43F5E',
+        'critical-tint': '#3B0A18',
+        'high': '#F59E0B',
+        'high-tint': '#2E1E04',
+        'medium': '#38BDF8',
+        'medium-tint': '#0B2538',
+        'low': '#94A3B8',
+        'low-tint': '#1E293B',
+        'success': '#10B981',
+        'success-tint': '#062B20',
+        'white': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'page-enter': '240ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+        'bar-fill': '650ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'page-enter': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'bar-fill': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'page-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'bar-fill': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes twFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes twScaleIn { from { opacity: 0; transform: scale(0.97) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes twSpin { to { transform: rotate(360deg); } }
+    .tw-enter { animation: twFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tw-scale-in { animation: twScaleIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .tw-spin { animation: twSpin 700ms linear infinite; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+
+    <!-- Left Section: Brand & Product Preview -->
+    <section class="lg:col-span-7 bg-background-secondary border-b lg:border-b-0 lg:border-r border-border p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-xl">
+      <div class="max-w-xl mx-auto lg:mx-0 w-full flex flex-col gap-gutter-xl">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-md bg-crimson-tint border border-crimson/40 flex items-center justify-center shrink-0">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7L12 3L20 7L12 11L4 7Z" stroke="#E53945" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M4 12L12 16L20 12" stroke="#F1F5F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M4 17L12 21L20 17" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+          <div>
+            <span class="font-headline text-headline-md text-on-surface block leading-tight" data-design-text-token="headline-md">TaskWise AI</span>
+            <span class="font-label text-label-sm text-on-surface-muted block" data-design-text-token="label-sm">Academic Productivity</span>
+          </div>
+        </div>
+
+        <!-- Hero Headline -->
+        <div class="flex flex-col gap-gutter-md">
+          <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">
+            Prioritaskan tugas. Kendalikan produktivitas.
+          </h1>
+          <p class="font-body text-body-md text-on-surface-secondary text-pretty max-w-lg" data-design-text-token="body-md">
+            Kelola seluruh tugas kuliah dengan metode pengambilan keputusan multi-kriteria <strong class="text-on-surface font-medium">SMART</strong> dan analisis cerdas <strong class="text-ai-violet-text font-medium">Google Gemini AI</strong> agar fokusmu selalu tepat sasaran.
+          </p>
+        </div>
+
+        <!-- Custom Dashboard Preview Card -->
+        <div class="bg-surface border border-border rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm border-b border-border pb-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-critical"></span>
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Antrean Prioritas SMART</span>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-ai-violet-tint border border-ai-violet/30 text-ai-violet-text font-label text-label-sm" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+              Gemini AI Aktif
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="bg-surface-elevated border border-crimson/40 rounded p-3 flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">Implementasi Algoritma A* &amp; Evaluasi</span>
+                <span class="font-mono text-mono-sm text-on-surface-secondary" data-design-text-token="mono-sm">IF-304 • Besok, 23:59</span>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-sm bg-critical-tint text-critical font-label text-label-sm" data-design-text-token="label-sm">Kritis</span>
+                <span class="font-mono text-mono-lg text-critical tabular-nums" data-design-text-token="mono-lg">92.4</span>
+              </div>
+            </div>
+
+            <div class="bg-background-secondary border border-border rounded p-3 flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">Normalisasi BCNF &amp; Indexing Query</span>
+                <span class="font-mono text-mono-sm text-on-surface-secondary" data-design-text-token="mono-sm">IF-301 • 21 Des 2026</span>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-sm bg-high-tint text-high font-label text-label-sm" data-design-text-token="label-sm">Tinggi</span>
+                <span class="font-mono text-mono-lg text-high tabular-nums" data-design-text-token="mono-lg">86.1</span>
+              </div>
+            </div>
+
+            <div class="bg-background-secondary border border-border rounded p-3 flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">Wireframe &amp; Usability Testing</span>
+                <span class="font-mono text-mono-sm text-on-surface-secondary" data-design-text-token="mono-sm">IF-308 • 24 Des 2026</span>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-sm bg-medium-tint text-medium font-label text-label-sm" data-design-text-token="label-sm">Sedang</span>
+                <span class="font-mono text-mono-lg text-medium tabular-nums" data-design-text-token="mono-lg">74.8</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Three Compact Feature Highlights -->
+      <div class="max-w-xl mx-auto lg:mx-0 w-full grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md border-t border-border">
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[20px] text-crimson shrink-0 mt-0.5" aria-hidden="true">analytics</span>
+          <div>
+            <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">SMART Multi-Kriteria</p>
+            <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Bobot objektif 5 kriteria.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[20px] text-ai-violet-text shrink-0 mt-0.5" aria-hidden="true">auto_awesome</span>
+          <div>
+            <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">AI Task Assistant</p>
+            <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Pecah tugas jadi subtugas.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[20px] text-success shrink-0 mt-0.5" aria-hidden="true">track_changes</span>
+          <div>
+            <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Intelligent Prioritization</p>
+            <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Pantau tenggat tanpa panik.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Section: Login Card -->
+    <main class="lg:col-span-5 flex items-center justify-center p-gutter-lg lg:p-gutter-xl">
+      <div class="w-full max-w-md bg-surface border border-border rounded-md p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg">
+        <header class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Masuk ke Akun</h2>
+          <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">
+            Lanjutkan pengelolaan tugas dan jadwal kuliahmu.
+          </p>
+        </header>
+
+        <!-- Validation Error Banner (hidden by default, shown on invalid submit) -->
+        <div id="login-error" hidden role="alert" class="p-3 rounded bg-critical-tint border border-critical/40 flex items-start gap-2.5 tw-scale-in">
+          <span class="material-symbols-outlined text-[18px] text-critical shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">
+            Email atau kata sandi belum sesuai. Periksa kembali atau gunakan akun demo di bawah.
+          </p>
+        </div>
+
+        <form id="login-form" class="flex flex-col gap-gutter-md" onsubmit="handleLogin(event)">
+          <!-- Email -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-secondary" data-design-text-token="label-sm">Email Mahasiswa</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 pointer-events-none transition-colors duration-state-change" aria-hidden="true">mail</span>
+              <input id="email-input" type="email" value="nadia.kusuma@ui.ac.id" placeholder="nama@mahasiswa.ac.id" required class="w-full pl-10 pr-3.5 py-2.5 rounded bg-background-secondary border border-border text-on-surface placeholder-on-surface-muted font-body text-body-md focus:border-crimson focus:ring-1 focus:ring-crimson focus:outline-none transition-all duration-state-change">
+            </div>
+          </label>
+
+          <!-- Password -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <label for="password-input" class="font-label text-label-sm text-on-surface-secondary" data-design-text-token="label-sm">Kata Sandi</label>
+              <a href="#lupa-sandi" class="font-label text-label-sm text-crimson-text hover:underline transition-colors duration-state-change" data-design-text-token="label-sm">Lupa kata sandi?</a>
+            </div>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 pointer-events-none" aria-hidden="true">lock</span>
+              <input id="password-input" type="password" value="taskwise2026" placeholder="Masukkan kata sandi" required class="w-full pl-10 pr-10 py-2.5 rounded bg-background-secondary border border-border text-on-surface placeholder-on-surface-muted font-body text-body-md focus:border-crimson focus:ring-1 focus:ring-crimson focus:outline-none transition-all duration-state-change">
+              <button type="button" onclick="togglePassword()" aria-label="Tampilkan atau sembunyikan kata sandi" class="absolute right-2.5 p-1 text-on-surface-muted hover:text-on-surface active:scale-90 transition-all duration-state-change">
+                <span id="password-eye" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <button id="login-submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-crimson hover:bg-crimson-hover active:scale-[0.98] text-background font-label text-label-lg font-semibold transition-all duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span id="login-spinner" hidden class="material-symbols-outlined text-[18px] tw-spin" aria-hidden="true">progress_activity</span>
+            <span id="login-btn-text" data-design-text-token="label-lg">Masuk ke TaskWise AI</span>
+            <span id="login-arrow" class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </form>
+
+        <!-- Demo Account Helper -->
+        <div class="bg-background-secondary border border-border rounded p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Akun Demo Mahasiswa</span>
+            <button type="button" onclick="fillDemo()" class="font-label text-label-sm text-crimson-text hover:underline active:scale-95 transition-transform duration-state-change" data-design-text-token="label-sm">
+              Gunakan Akun Demo
+            </button>
+          </div>
+          <div class="flex flex-col gap-1 font-mono text-mono-sm text-on-surface-secondary">
+            <span data-design-text-token="mono-sm">Email: nadia.kusuma@ui.ac.id</span>
+            <span data-design-text-token="mono-sm">Pass : taskwise2026</span>
+          </div>
+        </div>
+
+        <!-- Register Link -->
+        <p class="text-center font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">
+          Belum punya akun mahasiswa?
+          <a href="#daftar" class="text-crimson-text font-medium hover:underline">Daftar sekarang</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="tw-toast" hidden role="status" class="fixed bottom-5 right-5 z-50 bg-surface-elevated border border-border rounded-md px-4 py-3 flex items-center gap-2.5 tw-scale-in">
+    <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check_circle</span>
+    <span id="tw-toast-msg" class="font-body text-body-sm text-on-surface"></span>
+  </div>
+
+  <script>
+    function showToast(msg) {
+      const t = document.getElementById('tw-toast');
+      document.getElementById('tw-toast-msg').textContent = msg;
+      t.hidden = false;
+      setTimeout(() => { t.hidden = true; }, 2600);
+    }
+    function togglePassword() {
+      const input = document.getElementById('password-input');
+      const eye = document.getElementById('password-eye');
+      if (input.type === 'password') {
+        input.type = 'text';
+        eye.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        eye.textContent = 'visibility';
+      }
+    }
+    function fillDemo() {
+      document.getElementById('email-input').value = 'nadia.kusuma@ui.ac.id';
+      document.getElementById('password-input').value = 'taskwise2026';
+      document.getElementById('login-error').hidden = true;
+      showToast('Kredensial demo berhasil diisi.');
+    }
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('email-input').value.trim();
+      const pass = document.getElementById('password-input').value.trim();
+      const err = document.getElementById('login-error');
+      if (!email || pass.length < 6) {
+        err.hidden = false;
+        return;
+      }
+      err.hidden = true;
+      document.getElementById('login-spinner').hidden = false;
+      document.getElementById('login-arrow').hidden = true;
+      document.getElementById('login-btn-text').textContent = 'Memverifikasi...';
+      setTimeout(() => {
+        document.getElementById('login-spinner').hidden = true;
+        document.getElementById('login-arrow').hidden = false;
+        document.getElementById('login-btn-text').textContent = 'Masuk ke TaskWise AI';
+        showToast('Berhasil masuk sebagai Nadia Kusuma.');
+      }, 650);
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "UserProfileDoc": {
+      "title": "UserProfileDoc",
+      "description": "Private authenticated user profile stored under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "initials", "semester", "createdAt", "updatedAt"]
+    },
+    "UserPreferencesDoc": {
+      "title": "UserPreferencesDoc",
+      "description": "Per-user application settings and migration flags under /users/{userId}/settings/{settingId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "defaultMethod": { "type": "string", "enum": ["smart"] },
+        "hasSeenMigrationPrompt": { "type": "boolean" },
+        "migratedLocalAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "defaultMethod", "hasSeenMigrationPrompt", "updatedAt"]
+    },
+    "CourseDoc": {
+      "title": "CourseDoc",
+      "description": "Course owned by a specific user under /users/{userId}/courses/{courseId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "lecturer": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sks": { "type": "integer" },
+        "accentColor": { "type": "string", "enum": ["medium", "ai-violet", "success", "high", "crimson", "low"] },
+        "hexColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "name", "lecturer", "sks", "accentColor", "hexColor", "createdAt", "updatedAt"]
+    },
+    "TaskDoc": {
+      "title": "TaskDoc",
+      "description": "Academic task with SMART 1-5 scores owned by a specific user under /users/{userId}/tasks/{taskId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "shortTitle": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "courseCode": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "dueDate": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["Belum Mulai", "Dikerjakan", "Selesai"] },
+        "progress": { "type": "integer" },
+        "estimatedHours": { "type": "number" },
+        "isTeamTask": { "type": "boolean" },
+        "gradeWeightPercent": { "type": "number" },
+        "scores": { "type": "object" },
+        "createdAtIso": { "type": "string", "maxLength": 64 },
+        "completedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "description", "courseCode", "dueDate", "status", "progress", "isTeamTask", "scores", "createdAtIso", "createdAt", "updatedAt"]
+    },
+    "SubtaskDoc": {
+      "title": "SubtaskDoc",
+      "description": "Checklist subtask inside a user's task under /users/{userId}/tasks/{taskId}/subtasks/{subtaskId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "step": { "type": "integer" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "estimatedMinutes": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "completed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "step", "title", "description", "estimatedMinutes", "priority", "completed", "updatedAt"]
+    },
+    "AiAnalysisDoc": {
+      "title": "AiAnalysisDoc",
+      "description": "Latest or historical AI priority insight owned by user under /users/{userId}/aiAnalyses/{analysisId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "overview": { "type": "string", "maxLength": 2000 },
+        "riskAlerts": { "type": "array" },
+        "recommendedOrder": { "type": "array" },
+        "weeklyFocus": { "type": "array" },
+        "model": { "type": "string", "maxLength": 80 },
+        "updatedAtLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "overview", "riskAlerts", "recommendedOrder", "weeklyFocus", "model", "updatedAtLabel", "createdAt"]
+    },
+    "AiBreakdownDoc": {
+      "title": "AiBreakdownDoc",
+      "description": "AI breakdown metadata for a specific task under /users/{userId}/aiBreakdowns/{taskId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "taskId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "estimatedTotalHours": { "type": "number" },
+        "tips": { "type": "array" },
+        "model": { "type": "string", "maxLength": 80 },
+        "updatedAtLabel": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "taskId", "summary", "estimatedTotalHours", "tips", "model", "updatedAtLabel", "updatedAt"]
+    },
+    "AiHistoryDoc": {
+      "title": "AiHistoryDoc",
+      "description": "AI consultation history entry under /users/{userId}/aiHistory/{entryId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["Analisis Prioritas", "Breakdown Subtugas"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "model": { "type": "string", "maxLength": 80 },
+        "timestampLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "title", "summary", "model", "timestampLabel", "createdAt"]
+    },
+    "SmartEvaluationDoc": {
+      "title": "SmartEvaluationDoc",
+      "description": "SMART priority evaluation snapshot under /users/{userId}/smartEvaluations/{evaluationId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "avgScore": { "type": "number" },
+        "activeCount": { "type": "integer" },
+        "completedCount": { "type": "integer" },
+        "criticalCount": { "type": "integer" },
+        "reason": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "timestamp", "avgScore", "activeCount", "completedCount", "criticalCount", "reason", "createdAt"]
+    },
+    "TopsisComparisonDoc": {
+      "title": "TopsisComparisonDoc",
+      "description": "Reserved schema for Phase 3 SMART vs TOPSIS comparison history under /users/{userId}/topsisComparisons/{comparisonId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "smartRankings": { "type": "array" },
+        "topsisRankings": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "timestamp", "summary", "smartRankings", "topsisRankings", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfileDoc" },
+      "description": "Private authenticated user profile document strictly isolated by UID."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserPreferencesDoc" },
+      "description": "Per-user preferences and migration tracking document."
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseDoc" },
+      "description": "Per-user course catalog."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskDoc" },
+      "description": "Per-user tasks with SMART criteria scores."
+    },
+    "/users/{userId}/tasks/{taskId}/subtasks/{subtaskId}": {
+      "schema": { "$ref": "#/entities/SubtaskDoc" },
+      "description": "Per-task AI breakdown subtasks strictly isolated by parent task owner."
+    },
+    "/users/{userId}/aiAnalyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/AiAnalysisDoc" },
+      "description": "Per-user Gemini priority insights."
+    },
+    "/users/{userId}/aiBreakdowns/{taskId}": {
+      "schema": { "$ref": "#/entities/AiBreakdownDoc" },
+      "description": "Per-task AI breakdown strategy summary and tips."
+    },
+    "/users/{userId}/aiHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/AiHistoryDoc" },
+      "description": "Per-user AI consultation archive."
+    },
+    "/users/{userId}/smartEvaluations/{evaluationId}": {
+      "schema": { "$ref": "#/entities/SmartEvaluationDoc" },
+      "description": "Per-user SMART evaluation snapshots for dashboard trend history."
+    },
+    "/users/{userId}/topsisComparisons/{comparisonId}": {
+      "schema": { "$ref": "#/entities/TopsisComparisonDoc" },
+      "description": "Reserved for Phase 3 SMART vs TOPSIS comparison history."
+    }
+  }
+}

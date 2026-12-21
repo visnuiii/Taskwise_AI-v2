@@ -1,0 +1,568 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asisten AI — TaskWise AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="dd65affca7ab10a3===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#090D16',
+        'background-secondary': '#0E1422',
+        'sidebar': '#0B1120',
+        'surface': '#121C2E',
+        'surface-elevated': '#17243A',
+        'border': '#26354B',
+        'on-surface': '#F1F5F9',
+        'on-surface-secondary': '#94A3B8',
+        'on-surface-muted': '#77859A',
+        'crimson': '#E53945',
+        'crimson-hover': '#BB152B',
+        'crimson-tint': '#2B1615',
+        'crimson-text': '#FF8887',
+        'ai-violet': '#8B5CF6',
+        'ai-violet-tint': '#23005C',
+        'ai-violet-text': '#B89BFF',
+        'critical': '#F43F5E',
+        'critical-tint': '#3B0A18',
+        'high': '#F59E0B',
+        'high-tint': '#2E1E04',
+        'medium': '#38BDF8',
+        'medium-tint': '#0B2538',
+        'low': '#94A3B8',
+        'low-tint': '#1E293B',
+        'success': '#10B981',
+        'success-tint': '#062B20',
+        'white': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'page-enter': '240ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+        'bar-fill': '650ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'page-enter': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'bar-fill': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'page-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'bar-fill': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes twFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes twShimmer { 0% { opacity: 0.45; } 50% { opacity: 0.85; } 100% { opacity: 0.45; } }
+    @keyframes twTypingDot { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+    .tw-enter { animation: twFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tw-shimmer { animation: twShimmer 1.3s ease-in-out infinite; }
+    .tw-dot { animation: twTypingDot 1.1s ease-in-out infinite; }
+    .sidebar-collapsed .sidebar-label { display: none; }
+    .sidebar-collapsed .sidebar-nav-item { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-background">
+
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" hidden onclick="toggleSidebar()" class="fixed inset-0 bg-background/80 z-40 lg:hidden transition-opacity duration-surface-enter"></div>
+
+    <!-- Collapsible Sidebar (Shared Shell) -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-60 bg-sidebar border-r border-border flex flex-col justify-between p-gutter-md transform -translate-x-full lg:translate-x-0 lg:static lg:min-h-screen transition-all duration-surface-enter shrink-0">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between px-2 pt-1">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded bg-crimson-tint border border-crimson/40 flex items-center justify-center shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 7L12 3L20 7L12 11L4 7Z" stroke="#E53945" stroke-width="2" stroke-linejoin="round"></path>
+                <path d="M4 12L12 16L20 12" stroke="#F1F5F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M4 17L12 21L20 17" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div class="sidebar-label truncate">
+              <span class="font-headline text-title-sm text-on-surface block leading-tight" data-design-text-token="title-sm">TaskWise AI</span>
+              <span class="font-label text-label-sm text-on-surface-muted block" data-design-text-token="label-sm">Academic Productivity</span>
+            </div>
+          </div>
+          <button type="button" onclick="toggleDesktopSidebar()" aria-label="Ciutkan atau lebarkan sidebar" class="hidden lg:inline-flex p-1 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface transition-colors duration-state-change">
+            <span id="sidebar-collapse-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+          </button>
+          <button type="button" onclick="toggleSidebar()" aria-label="Tutup menu" class="lg:hidden p-1 text-on-surface-secondary hover:text-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" title="Overview" class="sidebar-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface font-label text-label-lg transition-all duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0 transition-colors duration-state-change group-hover:text-crimson-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-lg">Overview</span>
+          </a>
+          <a href="../tugas-smart/TugasSmart.html" title="Tugas &amp; SMART" class="sidebar-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface font-label text-label-lg transition-all duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0 transition-colors duration-state-change group-hover:text-crimson-text" aria-hidden="true">task_alt</span>
+            <span class="sidebar-label" data-design-text-token="label-lg">Tugas &amp; SMART</span>
+          </a>
+          <a href="../mata-kuliah/MataKuliah.html" title="Mata Kuliah" class="sidebar-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface font-label text-label-lg transition-all duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0 transition-colors duration-state-change group-hover:text-crimson-text" aria-hidden="true">menu_book</span>
+            <span class="sidebar-label" data-design-text-token="label-lg">Mata Kuliah</span>
+          </a>
+          <a href="../asisten-ai/AsistenAI.html" aria-current="page" title="Asisten AI" class="sidebar-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded bg-crimson-tint border border-crimson/30 text-crimson-text font-label text-label-lg transition-all duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">auto_awesome</span>
+            <span class="sidebar-label" data-design-text-token="label-lg">Asisten AI</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-md border-t border-border flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-2.5 px-2 py-1.5">
+          <div class="w-8 h-8 rounded-full bg-surface-elevated border border-border flex items-center justify-center font-mono text-mono-sm text-on-surface shrink-0">NK</div>
+          <div class="sidebar-label min-w-0 flex-1">
+            <p class="font-label text-label-sm text-on-surface truncate" data-design-text-token="label-sm">Nadia Kusuma</p>
+            <p class="font-body text-body-sm text-on-surface-muted truncate" data-design-text-token="body-sm">nadia.kusuma@ui.ac.id</p>
+          </div>
+        </div>
+        <div class="sidebar-label flex items-center gap-1">
+          <button type="button" onclick="showToast(&#39;Pengaturan profil tersedia di versi akun penuh.&#39;)" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded text-on-surface-secondary hover:bg-surface hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-sm">Pengaturan</span>
+          </button>
+          <a href="../login/Login.html" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded text-on-surface-secondary hover:bg-critical-tint hover:text-critical font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-sm">Keluar</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Page Header -->
+      <header class="bg-background-secondary border-b border-border px-gutter-md lg:px-gutter-xl py-gutter-md">
+        <div class="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="toggleSidebar()" aria-label="Buka navigasi" class="lg:hidden p-2 rounded bg-surface border border-border text-on-surface">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+            </button>
+            <div>
+              <p class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">TaskWise AI / Asisten AI</p>
+              <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Asisten AI</h1>
+              <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Analisis prioritas dan pecah tugas kompleks menjadi langkah nyata.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded bg-ai-violet-tint border border-ai-violet/40">
+            <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-success transition-colors duration-state-change" aria-hidden="true"></span>
+            <span id="ai-status-label" class="font-mono text-mono-sm text-ai-violet-text" data-design-text-token="mono-sm">Gemini 2.5 Flash • Aktif</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 px-gutter-md lg:px-gutter-xl py-gutter-lg pb-24">
+        <div class="max-w-[1280px] mx-auto flex flex-col gap-gutter-lg">
+
+          <!-- Two Distinct AI Sections -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
+
+            <!-- LEFT SECTION: ANALISIS PRIORITAS SMART -->
+            <section class="tw-enter xl:col-span-5 bg-surface border border-ai-violet/40 rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-start gap-3">
+                <span class="w-10 h-10 rounded-md bg-ai-violet-tint border border-ai-violet/40 text-ai-violet-text flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">psychology</span>
+                </span>
+                <div>
+                  <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Analisis Prioritas SMART</h2>
+                  <p class="font-body text-body-sm text-on-surface-secondary mt-0.5" data-design-text-token="body-sm">
+                    Gemini mengevaluasi tenggat, skor SMART, dan beban SKS untuk menyusun urutan eksekusi terbaik.
+                  </p>
+                </div>
+              </div>
+
+              <div class="bg-background-secondary border border-border rounded p-3 flex items-center justify-between">
+                <span class="font-label text-label-sm text-on-surface-secondary">Tugas aktif siap dianalisis</span>
+                <span class="font-mono text-mono-sm text-ai-violet-text font-bold tabular-nums">7 tugas aktif</span>
+              </div>
+
+              <button id="analyze-btn" data-component-id="button-ai" data-component-type="button" data-component-variant="primary" type="button" onclick="runAiPriorityAnalysis()" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-ai-violet hover:bg-ai-violet/90 active:scale-[0.98] text-background font-label text-label-lg font-semibold transition-all duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai-violet">
+                <span id="analyze-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+                <span id="analyze-label" data-design-text-token="label-lg">Analisis Prioritas Sekarang</span>
+              </button>
+
+              <!-- AI Loading State (Typing Dots + Skeleton) -->
+              <div id="ai-loading-panel" hidden class="bg-background-secondary border border-ai-violet/40 rounded-md p-gutter-md flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="font-label text-label-sm text-ai-violet-text">Gemini sedang menganalisis</span>
+                    <span class="inline-flex items-center gap-1" aria-hidden="true">
+                      <span class="tw-dot w-1.5 h-1.5 rounded-full bg-ai-violet-text"></span>
+                      <span class="tw-dot w-1.5 h-1.5 rounded-full bg-ai-violet-text" style="animation-delay: 160ms;"></span>
+                      <span class="tw-dot w-1.5 h-1.5 rounded-full bg-ai-violet-text" style="animation-delay: 320ms;"></span>
+                    </span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-muted">SMART C1–C5</span>
+                </div>
+                <div class="h-10 rounded bg-surface tw-shimmer"></div>
+                <div class="h-10 rounded bg-surface tw-shimmer" style="animation-delay: 140ms;"></div>
+                <div class="h-10 rounded bg-surface tw-shimmer" style="animation-delay: 280ms;"></div>
+              </div>
+
+              <!-- AI Response Panel -->
+              <div id="ai-response-panel" class="bg-background-secondary border border-border rounded-md p-gutter-md flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between border-b border-border pb-2">
+                  <span class="font-label text-label-sm text-ai-violet-text">Rekomendasi Gemini AI</span>
+                  <span id="ai-response-time" class="font-mono text-mono-sm text-on-surface-muted">Baru saja</span>
+                </div>
+
+                <!-- Deadline Warning -->
+                <div class="p-2.5 rounded bg-critical-tint border border-critical/30 flex items-start gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-critical shrink-0 mt-0.5" aria-hidden="true">warning</span>
+                  <p class="font-body text-body-sm text-on-surface">
+                    <strong>Peringatan Tenggat:</strong> 2 tugas Kritis (IF-304 &amp; IF-301) jatuh tempo dalam &lt; 48 jam.
+                  </p>
+                </div>
+
+                <!-- Recommended Order -->
+                <div class="flex flex-col gap-2">
+                  <span class="font-label text-label-sm text-on-surface-secondary">Urutan Eksekusi Disarankan:</span>
+                  <ol id="ai-order-list" class="flex flex-col gap-2">
+                    <li class="tw-enter flex items-center justify-between p-2 rounded bg-surface border border-border" style="animation-delay: 40ms;">
+                      <span class="font-body text-body-sm text-on-surface">1. Implementasi Algoritma A* (IF-304)</span>
+                      <span class="font-mono text-mono-sm text-critical">92.4</span>
+                    </li>
+                    <li class="tw-enter flex items-center justify-between p-2 rounded bg-surface border border-border" style="animation-delay: 90ms;">
+                      <span class="font-body text-body-sm text-on-surface">2. Normalisasi BCNF &amp; Indexing (IF-301)</span>
+                      <span class="font-mono text-mono-sm text-critical">88.7</span>
+                    </li>
+                    <li class="tw-enter flex items-center justify-between p-2 rounded bg-surface border border-border" style="animation-delay: 140ms;">
+                      <span class="font-body text-body-sm text-on-surface">3. Dokumen SRS Sprint 2 (IF-305)</span>
+                      <span class="font-mono text-mono-sm text-high">84.2</span>
+                    </li>
+                  </ol>
+                </div>
+
+                <!-- Focus Strategy -->
+                <div class="pt-2 border-t border-border">
+                  <span class="font-label text-label-sm text-on-surface-secondary block mb-1">Strategi Fokus:</span>
+                  <p id="ai-focus-strategy" class="font-body text-body-sm text-on-surface-secondary">
+                    Gunakan 2 blok fokus @ 90 menit hari ini untuk menyelesaikan pengujian heuristik A* sebelum beralih ke skema BCNF.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <!-- RIGHT SECTION: BREAKDOWN SUBTUGAS -->
+            <section class="tw-enter xl:col-span-7 bg-surface border border-border rounded-md p-gutter-lg flex flex-col gap-gutter-md" style="animation-delay: 80ms;">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm border-b border-border pb-gutter-md">
+                <div>
+                  <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Breakdown Subtugas</h2>
+                  <p class="font-body text-body-sm text-on-surface-secondary" data-design-text-token="body-sm">Pecah tugas kompleks menjadi langkah eksekusi terukur.</p>
+                </div>
+                <span id="checklist-progress" class="font-mono text-mono-sm text-success bg-success-tint px-2.5 py-1 rounded-sm tabular-nums transition-all duration-state-change">1 / 4 selesai</span>
+              </div>
+
+              <!-- Task Selector & Trigger -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
+                <label class="md:col-span-8 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-on-surface-secondary">Pilih Tugas untuk Dipecah</span>
+                  <select id="breakdown-select" class="w-full px-3 py-2.5 rounded bg-background-secondary border border-border text-on-surface font-body text-body-sm focus:border-ai-violet focus-visible:ring-2 focus-visible:ring-ai-violet focus:outline-none transition-colors duration-state-change">
+                    <option value="IF-304">[92.4] IF-304 — Implementasi Algoritma A* &amp; Laporan Evaluasi</option>
+                    <option value="IF-301">[88.7] IF-301 — Normalisasi BCNF &amp; Optimasi Indexing Query</option>
+                    <option value="IF-305">[84.2] IF-305 — Dokumen SRS &amp; Diagram Sequence Sprint 2</option>
+                  </select>
+                </label>
+                <div class="md:col-span-4">
+                  <button type="button" onclick="regenerateBreakdown()" class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded bg-crimson hover:bg-crimson-hover active:scale-[0.98] text-background font-label text-label-sm font-semibold transition-all duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">checklist</span>
+                    <span>Buat Breakdown Subtugas</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Selected Task Metadata -->
+              <div class="bg-background-secondary border border-border rounded p-3 flex flex-wrap items-center justify-between gap-2 text-body-sm">
+                <span id="breakdown-meta-mk" class="font-mono text-mono-sm text-medium">IF-304 • Kecerdasan Buatan</span>
+                <span class="text-on-surface-secondary">Estimasi Total: <strong class="text-on-surface">4.5 jam</strong> • Tenggat: <strong class="text-critical">19 Des 2026</strong></span>
+              </div>
+
+              <!-- Interactive Breakdown Checklist -->
+              <div id="breakdown-checklist" class="flex flex-col gap-gutter-sm">
+                <label class="tw-enter bg-background-secondary border border-border rounded-md p-3.5 flex items-start gap-3 cursor-pointer hover:border-on-surface-muted transition-all duration-state-change" style="animation-delay: 40ms;">
+                  <input type="checkbox" checked onchange="toggleChecklistItem(this)" class="mt-1 rounded border-border bg-surface text-success focus:ring-success transition-colors duration-state-change">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="checklist-title font-title text-title-sm text-on-surface line-through opacity-75 transition-all duration-state-change">1. Siapkan representasi graf &amp; fungsi heuristik Manhattan</span>
+                      <span class="font-mono text-mono-sm text-on-surface-muted">45 mnt</span>
+                    </div>
+                    <p class="font-body text-body-sm text-on-surface-secondary mt-1">Definisikan struktur node, adjacency list, dan fungsi h(n) admissible untuk grid 20x20.</p>
+                  </div>
+                </label>
+
+                <label class="tw-enter bg-background-secondary border border-border rounded-md p-3.5 flex items-start gap-3 cursor-pointer hover:border-on-surface-muted transition-all duration-state-change" style="animation-delay: 90ms;">
+                  <input type="checkbox" onchange="toggleChecklistItem(this)" class="mt-1 rounded border-border bg-surface text-success focus:ring-success transition-colors duration-state-change">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="checklist-title font-title text-title-sm text-on-surface transition-all duration-state-change">2. Implementasikan priority queue open-set &amp; closed-set</span>
+                      <span class="font-mono text-mono-sm text-high">90 mnt</span>
+                    </div>
+                    <p class="font-body text-body-sm text-on-surface-secondary mt-1">Gunakan heapq untuk mengekstrak node dengan f(n) = g(n) + h(n) terkecil secara efisien.</p>
+                  </div>
+                </label>
+
+                <label class="tw-enter bg-background-secondary border border-border rounded-md p-3.5 flex items-start gap-3 cursor-pointer hover:border-on-surface-muted transition-all duration-state-change" style="animation-delay: 140ms;">
+                  <input type="checkbox" onchange="toggleChecklistItem(this)" class="mt-1 rounded border-border bg-surface text-success focus:ring-success transition-colors duration-state-change">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="checklist-title font-title text-title-sm text-on-surface transition-all duration-state-change">3. Uji skenario kasus tepi &amp; catat metrik waktu eksekusi</span>
+                      <span class="font-mono text-mono-sm text-medium">60 mnt</span>
+                    </div>
+                    <p class="font-body text-body-sm text-on-surface-secondary mt-1">Bandingkan jumlah node dieksplorasi antara A* dan Dijkstra pada 5 peta uji berbeda.</p>
+                  </div>
+                </label>
+
+                <label class="tw-enter bg-background-secondary border border-border rounded-md p-3.5 flex items-start gap-3 cursor-pointer hover:border-on-surface-muted transition-all duration-state-change" style="animation-delay: 190ms;">
+                  <input type="checkbox" onchange="toggleChecklistItem(this)" class="mt-1 rounded border-border bg-surface text-success focus:ring-success transition-colors duration-state-change">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="checklist-title font-title text-title-sm text-on-surface transition-all duration-state-change">4. Susun laporan evaluasi &amp; grafik perbandingan</span>
+                      <span class="font-mono text-mono-sm text-medium">75 mnt</span>
+                    </div>
+                    <p class="font-body text-body-sm text-on-surface-secondary mt-1">Ekspor tabel hasil uji ke bagian Analisis dan unggah PDF ke portal kuliah.</p>
+                  </div>
+                </label>
+              </div>
+            </section>
+          </div>
+
+          <!-- AI HISTORY SECTION -->
+          <section class="tw-enter bg-surface border border-border rounded-md p-gutter-lg flex flex-col gap-gutter-md" style="animation-delay: 140ms;">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Riwayat Analisis &amp; Breakdown AI</h2>
+                <p class="font-body text-body-sm text-on-surface-secondary">Arsip sesi konsultasi Gemini AI sebelumnya.</p>
+              </div>
+              <span id="history-count" class="font-mono text-mono-sm text-on-surface-muted">2 riwayat tersimpan</span>
+            </div>
+
+            <div id="ai-history-list" class="flex flex-col gap-gutter-sm">
+              <article class="bg-background-secondary border border-border rounded-md p-gutter-md flex flex-col gap-2 transition-all duration-state-change">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onclick="toggleHistoryDetail(this)" class="flex items-center gap-2 text-left">
+                    <span class="material-symbols-outlined text-[18px] text-on-surface-muted transition-transform duration-state-change rotate-90" aria-hidden="true">chevron_right</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-ai-violet-tint text-ai-violet-text font-label text-label-sm">Analisis Prioritas</span>
+                    <span class="font-title text-title-sm text-on-surface">Evaluasi Beban Tugas Minggu ke-14</span>
+                  </button>
+                  <div class="flex items-center gap-3">
+                    <span class="font-mono text-mono-sm text-on-surface-muted">gemini-2.5-flash • 18 Des 2026, 08:15</span>
+                    <button type="button" onclick="deleteHistoryItem(this)" aria-label="Hapus riwayat" class="p-1 text-on-surface-muted hover:text-critical transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                  </div>
+                </div>
+                <p class="history-body font-body text-body-sm text-on-surface-secondary pl-6">
+                  Fokus utama diarahkan pada IF-304 (92.4) dan IF-301 (88.7) dengan alokasi dua sesi fokus pagi sebelum tenggat akhir pekan.
+                </p>
+              </article>
+
+              <article class="bg-background-secondary border border-border rounded-md p-gutter-md flex flex-col gap-2 transition-all duration-state-change">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onclick="toggleHistoryDetail(this)" class="flex items-center gap-2 text-left">
+                    <span class="material-symbols-outlined text-[18px] text-on-surface-muted transition-transform duration-state-change" aria-hidden="true">chevron_right</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-crimson-tint text-crimson-text font-label text-label-sm">Breakdown Subtugas</span>
+                    <span class="font-title text-title-sm text-on-surface">Normalisasi BCNF &amp; Indexing Query (IF-301)</span>
+                  </button>
+                  <div class="flex items-center gap-3">
+                    <span class="font-mono text-mono-sm text-on-surface-muted">gemini-2.5-flash • 17 Des 2026, 19:40</span>
+                    <button type="button" onclick="deleteHistoryItem(this)" aria-label="Hapus riwayat" class="p-1 text-on-surface-muted hover:text-critical transition-colors duration-state-change"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                  </div>
+                </div>
+                <p hidden class="history-body font-body text-body-sm text-on-surface-secondary pl-6">
+                  Dipecah menjadi 5 langkah kerja mulai dari identifikasi ketergantungan fungsional hingga pengujian EXPLAIN ANALYZE pada MariaDB.
+                </p>
+              </article>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="tw-toast" hidden role="status" aria-live="polite" class="tw-enter fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-md bg-surface-elevated border border-border text-on-surface font-label text-label-sm shadow-lg">
+    <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check_circle</span>
+    <span id="tw-toast-msg">Selesai.</span>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('-translate-x-full');
+      const b = document.getElementById('sidebar-backdrop');
+      b.hidden = !b.hidden;
+    }
+    function toggleDesktopSidebar() {
+      const sidebar = document.getElementById('app-sidebar');
+      const icon = document.getElementById('sidebar-collapse-icon');
+      const collapsed = sidebar.classList.toggle('sidebar-collapsed');
+      sidebar.classList.toggle('w-60', !collapsed);
+      sidebar.classList.toggle('w-[72px]', collapsed);
+      icon.textContent = collapsed ? 'chevron_right' : 'chevron_left';
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('tw-toast');
+      document.getElementById('tw-toast-msg').textContent = msg;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
+    }
+
+    function toggleChecklistItem(checkbox) {
+      const label = checkbox.closest('label');
+      const title = label.querySelector('.checklist-title');
+      title.classList.toggle('line-through', checkbox.checked);
+      title.classList.toggle('opacity-75', checkbox.checked);
+      const boxes = document.querySelectorAll('#breakdown-checklist input[type="checkbox"]');
+      const checked = Array.from(boxes).filter((b) => b.checked).length;
+      document.getElementById('checklist-progress').textContent = checked + ' / ' + boxes.length + ' selesai';
+    }
+
+    function runAiPriorityAnalysis() {
+      const btn = document.getElementById('analyze-btn');
+      const label = document.getElementById('analyze-label');
+      const loading = document.getElementById('ai-loading-panel');
+      const response = document.getElementById('ai-response-panel');
+      const statusDot = document.getElementById('ai-status-dot');
+      const statusLabel = document.getElementById('ai-status-label');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-75');
+      label.textContent = 'Menganalisis...';
+      statusDot.classList.replace('bg-success', 'bg-ai-violet');
+      statusLabel.textContent = 'Gemini 2.5 Flash • Memproses';
+      response.hidden = true;
+      loading.hidden = false;
+
+      setTimeout(() => {
+        loading.hidden = true;
+        response.hidden = false;
+        btn.disabled = false;
+        btn.classList.remove('opacity-75');
+        label.textContent = 'Analisis Prioritas Sekarang';
+        statusDot.classList.replace('bg-ai-violet', 'bg-success');
+        statusLabel.textContent = 'Gemini 2.5 Flash • Aktif';
+        document.getElementById('ai-response-time').textContent = 'Diperbarui barusan';
+
+        const strategyEl = document.getElementById('ai-focus-strategy');
+        const fullText = 'Gunakan 2 blok fokus @ 90 menit hari ini untuk menyelesaikan pengujian heuristik A* sebelum beralih ke skema BCNF.';
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          strategyEl.textContent = fullText;
+        } else {
+          strategyEl.textContent = '';
+          const words = fullText.split(' ');
+          let i = 0;
+          const timer = setInterval(() => {
+            strategyEl.textContent += (i === 0 ? '' : ' ') + words[i];
+            i++;
+            if (i >= words.length) clearInterval(timer);
+          }, 35);
+        }
+        showToast('Analisis prioritas Gemini selesai.');
+      }, 900);
+    }
+
+    function regenerateBreakdown() {
+      const select = document.getElementById('breakdown-select');
+      const mk = select.value;
+      const metaMap = {
+        'IF-304': 'IF-304 • Kecerdasan Buatan',
+        'IF-301': 'IF-301 • Basis Data Lanjut',
+        'IF-305': 'IF-305 • Rekayasa Perangkat Lunak'
+      };
+      document.getElementById('breakdown-meta-mk').textContent = metaMap[mk] || mk;
+      const items = document.querySelectorAll('#breakdown-checklist label');
+      items.forEach((item, idx) => {
+        item.classList.remove('tw-enter');
+        void item.offsetWidth;
+        item.style.animationDelay = (idx * 55) + 'ms';
+        item.classList.add('tw-enter');
+      });
+      showToast('Breakdown subtugas diperbarui untuk ' + mk + '.');
+    }
+
+    function toggleHistoryDetail(btn) {
+      const article = btn.closest('article');
+      const body = article.querySelector('.history-body');
+      const chevron = btn.querySelector('.material-symbols-outlined');
+      body.hidden = !body.hidden;
+      chevron.classList.toggle('rotate-90', !body.hidden);
+    }
+
+    function deleteHistoryItem(btn) {
+      const article = btn.closest('article');
+      article.style.opacity = '0';
+      article.style.transform = 'translateX(-8px)';
+      setTimeout(() => {
+        article.remove();
+        const remaining = document.querySelectorAll('#ai-history-list article').length;
+        document.getElementById('history-count').textContent = remaining + ' riwayat tersimpan';
+        showToast('Riwayat AI dihapus.');
+      }, 180);
+    }
+  </script>
+
+
+</body></html>

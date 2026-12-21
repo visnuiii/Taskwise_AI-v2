@@ -1,0 +1,6 @@
+{
+  "name": "TaskWise AI",
+  "description": "Kelola tugas kuliah dengan metode pengambilan keputusan multi-kriteria SMART dan analisis cerdas AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
