@@ -20,11 +20,16 @@ import type {
   Course,
   PriorityAnalysisResult,
   PrioritySnapshot,
+  SpkMethod,
   SubtaskItem,
+  SyncLogEntry,
   Task,
   TaskBreakdown,
+  TopsisComparisonRecord,
   UserProfile,
 } from '../types';
+import type { SimakDiffPreview } from './simakSync';
+import { sanitizeHttpUrl } from './simakSync';
 import { getInitials, nowWibIso } from './smart';
 
 export const LEGACY_STORAGE_KEY = 'taskwise_ai_state_v2';
@@ -40,7 +45,7 @@ export interface LegacyLocalState {
 }
 
 export interface UserPreferences {
-  defaultMethod: 'smart';
+  defaultMethod: SpkMethod;
   hasSeenMigrationPrompt: boolean;
   migratedLocalAt?: string | null;
 }
@@ -54,6 +59,8 @@ export interface UserWorkspaceData {
   breakdowns: Record<string, TaskBreakdown>;
   history: AiHistoryEntry[];
   prioritySnapshots: PrioritySnapshot[];
+  topsisComparisons: TopsisComparisonRecord[];
+  syncLogs: SyncLogEntry[];
 }
 
 export function sanitizeDocId(raw: string, fallbackPrefix = 'doc'): string {
@@ -99,6 +106,27 @@ function sanitizeScores(scores: Task['scores'] | undefined) {
     C4: clampInt(scores?.C4, 1, 5, 3),
     C5: clampInt(scores?.C5, 1, 5, 1),
   };
+}
+
+function sanitizeReferenceLinks(raw: unknown): Array<{ label: string; url: string }> {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: Array<{ label: string; url: string }> = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as { label?: unknown; url?: unknown };
+    const url = sanitizeHttpUrl(typeof obj.url === 'string' ? obj.url : null);
+    if (!url) continue;
+    const label =
+      typeof obj.label === 'string' && obj.label.trim().length > 0
+        ? obj.label.trim()
+        : url;
+    const key = `${label}\u0000${url}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ label, url });
+  }
+  return out;
 }
 
 export function getLegacyLocalData(): LegacyLocalState | null {
@@ -262,7 +290,7 @@ export async function loadUserWorkspace(user: User): Promise<UserWorkspaceData> 
     if (prefSnap.exists()) {
       const d = prefSnap.data();
       preferences = {
-        defaultMethod: 'smart',
+        defaultMethod: d.defaultMethod === 'topsis' ? 'topsis' : 'smart',
         hasSeenMigrationPrompt: Boolean(d.hasSeenMigrationPrompt),
         migratedLocalAt: (d.migratedLocalAt as string | undefined) ?? null,
       };
@@ -289,6 +317,11 @@ export async function loadUserWorkspace(user: User): Promise<UserWorkspaceData> 
         sks: Number(d.sks ?? 3),
         accentColor: sanitizeAccent(d.accentColor),
         hexColor: sanitizeHex(d.hexColor),
+        ...(d.source === 'simak' || d.source === 'manual' ? { source: d.source } : {}),
+        ...(typeof d.externalId === 'string' ? { externalId: d.externalId } : {}),
+        ...(d.externalMeta && typeof d.externalMeta === 'object'
+          ? { externalMeta: d.externalMeta as Course['externalMeta'] }
+          : {}),
       };
     });
   } catch (error) {
@@ -327,6 +360,16 @@ export async function loadUserWorkspace(user: User): Promise<UserWorkspaceData> 
           scores: sanitizeScores(d.scores as Task['scores']),
           createdAt: String(d.createdAtIso ?? nowWibIso()),
           completedAt: d.completedAt ? String(d.completedAt) : null,
+          ...(d.source === 'simak' || d.source === 'manual' ? { source: d.source } : {}),
+          ...(typeof d.externalId === 'string' ? { externalId: d.externalId } : {}),
+          referenceLinks: sanitizeReferenceLinks(
+            Array.isArray(d.referenceLinks) && d.referenceLinks.length > 0
+              ? d.referenceLinks
+              : (d.externalMeta as Task['externalMeta'] | undefined)?.links
+          ),
+          ...(d.externalMeta && typeof d.externalMeta === 'object'
+            ? { externalMeta: d.externalMeta as Task['externalMeta'] }
+            : {}),
         };
       })
       .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
@@ -472,6 +515,67 @@ export async function loadUserWorkspace(user: User): Promise<UserWorkspaceData> 
     handleFirestoreError(error, OperationType.LIST, `users/${uid}/smartEvaluations`);
   }
 
+  let topsisComparisons: TopsisComparisonRecord[] = [];
+  try {
+    const q = query(
+      collection(db, 'users', uid, 'topsisComparisons'),
+      where('ownerId', '==', uid),
+      limit(30)
+    );
+    const snap = await getDocs(q);
+    topsisComparisons = snap.docs
+      .sort((a, b) => {
+        const ta = a.data().createdAt?.toMillis?.() ?? 0;
+        const tb = b.data().createdAt?.toMillis?.() ?? 0;
+        return tb - ta;
+      })
+      .map((docSnap) => {
+        const d = docSnap.data();
+        return {
+          id: docSnap.id,
+          timestamp: String(d.timestamp ?? ''),
+          summary: String(d.summary ?? ''),
+          smartRankings: Array.isArray(d.smartRankings) ? d.smartRankings : [],
+          topsisRankings: Array.isArray(d.topsisRankings) ? d.topsisRankings : [],
+        };
+      });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, `users/${uid}/topsisComparisons`);
+  }
+
+  let syncLogs: SyncLogEntry[] = [];
+  try {
+    const q = query(
+      collection(db, 'users', uid, 'syncLogs'),
+      where('ownerId', '==', uid),
+      limit(30)
+    );
+    const snap = await getDocs(q);
+    syncLogs = snap.docs
+      .sort((a, b) => {
+        const ta = a.data().createdAt?.toMillis?.() ?? 0;
+        const tb = b.data().createdAt?.toMillis?.() ?? 0;
+        return tb - ta;
+      })
+      .map((docSnap) => {
+        const d = docSnap.data();
+        return {
+          id: docSnap.id,
+          mode: d.mode === 'auto_express' ? 'auto_express' : 'json_import',
+          timestamp: String(d.timestamp ?? ''),
+          studentLabel: String(d.studentLabel ?? 'Mahasiswa UNIKMA'),
+          coursesAdded: Number(d.coursesAdded ?? 0),
+          coursesUpdated: Number(d.coursesUpdated ?? 0),
+          tasksAdded: Number(d.tasksAdded ?? 0),
+          tasksUpdated: Number(d.tasksUpdated ?? 0),
+          tasksUnchanged: Number(d.tasksUnchanged ?? 0),
+          summary: String(d.summary ?? ''),
+        };
+      });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, `users/${uid}/syncLogs`);
+  }
+
   return {
     profile,
     preferences,
@@ -481,6 +585,8 @@ export async function loadUserWorkspace(user: User): Promise<UserWorkspaceData> 
     breakdowns,
     history,
     prioritySnapshots,
+    topsisComparisons,
+    syncLogs,
   };
 }
 
@@ -552,6 +658,7 @@ export async function saveTaskDoc(
   const path = `users/${uid}/tasks/${id}`;
   const ref = doc(db, 'users', uid, 'tasks', id);
   const cleanTitle = clampStr(payload.title.trim(), 240, 'Tugas');
+  const cleanLinks = sanitizeReferenceLinks(payload.referenceLinks);
   const clean: Task = {
     id,
     title: cleanTitle,
@@ -567,6 +674,7 @@ export async function saveTaskDoc(
     scores: sanitizeScores(payload.scores),
     createdAt: clampStr(createdAtIso, 64, nowWibIso()),
     completedAt: payload.completedAt ? clampStr(payload.completedAt, 64) : null,
+    referenceLinks: cleanLinks,
   };
 
   try {
@@ -584,6 +692,7 @@ export async function saveTaskDoc(
         gradeWeightPercent: clean.gradeWeightPercent,
         scores: clean.scores,
         completedAt: clean.completedAt ?? null,
+        referenceLinks: cleanLinks,
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -602,6 +711,7 @@ export async function saveTaskDoc(
         scores: clean.scores,
         createdAtIso: clean.createdAt,
         completedAt: clean.completedAt ?? null,
+        referenceLinks: cleanLinks,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -805,6 +915,219 @@ export async function recordSmartEvaluationDoc(
   }
 }
 
+export async function saveTopsisComparisonDoc(
+  uid: string,
+  record: TopsisComparisonRecord
+): Promise<void> {
+  const id = sanitizeDocId(record.id, 'spk');
+  const path = `users/${uid}/topsisComparisons/${id}`;
+  try {
+    await setDoc(doc(db, 'users', uid, 'topsisComparisons', id), {
+      ownerId: uid,
+      timestamp: clampStr(record.timestamp, 64, nowWibIso()),
+      summary: clampStr(record.summary, 1000, 'Evaluasi SMART vs TOPSIS'),
+      smartRankings: (record.smartRankings ?? []).slice(0, 100),
+      topsisRankings: (record.topsisRankings ?? []).slice(0, 100),
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteTopsisComparisonDoc(
+  uid: string,
+  comparisonId: string
+): Promise<void> {
+  const id = sanitizeDocId(comparisonId, 'spk');
+  const path = `users/${uid}/topsisComparisons/${id}`;
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'topsisComparisons', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+function normalizeCourseExternalMeta(meta: Course['externalMeta']) {
+  if (!meta) return null;
+  return {
+    idjadwal: clampStr(meta.idjadwal, 64),
+    kelas: clampStr(meta.kelas, 32),
+    hari: clampStr(meta.hari, 32),
+    jamMulai: clampStr(meta.jamMulai, 24),
+    jamSelesai: clampStr(meta.jamSelesai, 24),
+    ruang: clampStr(meta.ruang, 64),
+    syncedAt: clampStr(meta.syncedAt, 64),
+  };
+}
+
+function normalizeTaskExternalMeta(
+  meta: Task['externalMeta'],
+  referenceLinks: Array<{ label: string; url: string }>
+) {
+  if (!meta) return null;
+  const grade =
+    meta.grade === null || meta.grade === undefined
+      ? null
+      : typeof meta.grade === 'number'
+        ? meta.grade
+        : clampStr(String(meta.grade), 24);
+  return {
+    pertemuan: clampOptionalNum(meta.pertemuan, 0, 100),
+    links: referenceLinks,
+    submissionStatus:
+      meta.submissionStatus === 'Sudah Dikumpulkan' ||
+      meta.submissionStatus === 'Terlambat' ||
+      meta.submissionStatus === 'Belum Dikerjakan'
+        ? meta.submissionStatus
+        : 'Belum Dikerjakan',
+    submissionUrl: meta.submissionUrl ? clampStr(meta.submissionUrl, 2000) : null,
+    submissionNote: meta.submissionNote ? clampStr(meta.submissionNote, 600) : null,
+    grade,
+    remoteHash: clampStr(meta.remoteHash, 64),
+    syncedAt: clampStr(meta.syncedAt, 64),
+  };
+}
+
+export async function applySimakSyncBatch(
+  uid: string,
+  diff: SimakDiffPreview,
+  logEntry: SyncLogEntry
+): Promise<void> {
+  const path = `users/${uid}/syncLogs/${logEntry.id}`;
+  const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
+
+  for (const item of diff.courses.added) {
+    const c = item.course;
+    const id = sanitizeDocId(c.id, 'course-simak');
+    ops.push((batch) =>
+      batch.set(doc(db, 'users', uid, 'courses', id), {
+        ownerId: uid,
+        code: clampStr(c.code.trim().toUpperCase(), 24, 'MK'),
+        name: clampStr(c.name.trim(), 160, 'Mata Kuliah'),
+        lecturer: clampStr(c.lecturer.trim(), 160, 'Dosen Pengampu'),
+        sks: clampInt(c.sks, 1, 10, 3),
+        accentColor: sanitizeAccent(c.accentColor),
+        hexColor: sanitizeHex(c.hexColor),
+        source: 'simak',
+        externalId: c.externalId ? clampStr(c.externalId, 128) : null,
+        externalMeta: normalizeCourseExternalMeta(c.externalMeta),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+  }
+
+  for (const item of diff.courses.updated) {
+    const c = item.course;
+    const id = sanitizeDocId(item.existingId ?? c.id, 'course-simak');
+    ops.push((batch) =>
+      batch.update(doc(db, 'users', uid, 'courses', id), {
+        code: clampStr(c.code.trim().toUpperCase(), 24, 'MK'),
+        name: clampStr(c.name.trim(), 160, 'Mata Kuliah'),
+        lecturer: clampStr(c.lecturer.trim(), 160, 'Dosen Pengampu'),
+        sks: clampInt(c.sks, 1, 10, 3),
+        source: 'simak',
+        externalId: c.externalId ? clampStr(c.externalId, 128) : null,
+        externalMeta: normalizeCourseExternalMeta(c.externalMeta),
+        updatedAt: serverTimestamp(),
+      })
+    );
+  }
+
+  for (const item of diff.tasks.added) {
+    const t = item.task;
+    const id = sanitizeDocId(t.id, 'task-simak');
+    const cleanLinks = sanitizeReferenceLinks(t.referenceLinks ?? t.externalMeta?.links);
+    ops.push((batch) =>
+      batch.set(doc(db, 'users', uid, 'tasks', id), {
+        ownerId: uid,
+        title: clampStr(t.title.trim(), 240, 'Tugas SIMAK'),
+        shortTitle: t.shortTitle ? clampStr(t.shortTitle, 120) : null,
+        description: clampStr(t.description, 2000),
+        courseCode: clampStr(t.courseCode.trim().toUpperCase(), 24, 'UMUM'),
+        dueDate: clampStr(t.dueDate, 64, nowWibIso()),
+        status: t.status === 'Selesai' || t.status === 'Dikerjakan' ? t.status : 'Belum Mulai',
+        progress: clampInt(t.progress, 0, 100, 0),
+        estimatedHours: clampOptionalNum(t.estimatedHours, 0, 500),
+        isTeamTask: Boolean(t.isTeamTask),
+        gradeWeightPercent: clampOptionalNum(t.gradeWeightPercent, 0, 100),
+        scores: sanitizeScores(t.scores),
+        createdAtIso: clampStr(t.createdAt, 64, nowWibIso()),
+        completedAt: t.completedAt ? clampStr(t.completedAt, 64) : null,
+        source: 'simak',
+        externalId: t.externalId ? clampStr(t.externalId, 128) : null,
+        referenceLinks: cleanLinks,
+        externalMeta: normalizeTaskExternalMeta(t.externalMeta, cleanLinks),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+  }
+
+  for (const item of diff.tasks.updated) {
+    const t = item.task;
+    const id = sanitizeDocId(item.existingId ?? t.id, 'task-simak');
+    const cleanLinks = sanitizeReferenceLinks(t.referenceLinks ?? t.externalMeta?.links);
+    ops.push((batch) =>
+      batch.update(doc(db, 'users', uid, 'tasks', id), {
+        title: clampStr(t.title.trim(), 240, 'Tugas SIMAK'),
+        shortTitle: t.shortTitle ? clampStr(t.shortTitle, 120) : null,
+        description: clampStr(t.description, 2000),
+        dueDate: clampStr(t.dueDate, 64, nowWibIso()),
+        status: t.status === 'Selesai' || t.status === 'Dikerjakan' ? t.status : 'Belum Mulai',
+        progress: clampInt(t.progress, 0, 100, 0),
+        scores: sanitizeScores(t.scores),
+        source: 'simak',
+        externalId: t.externalId ? clampStr(t.externalId, 128) : null,
+        referenceLinks: cleanLinks,
+        externalMeta: normalizeTaskExternalMeta(t.externalMeta, cleanLinks),
+        updatedAt: serverTimestamp(),
+      })
+    );
+  }
+
+  const logId = sanitizeDocId(logEntry.id, 'sync');
+  ops.push((batch) =>
+    batch.set(doc(db, 'users', uid, 'syncLogs', logId), {
+      ownerId: uid,
+      mode: logEntry.mode === 'auto_express' ? 'auto_express' : 'json_import',
+      timestamp: clampStr(logEntry.timestamp, 64, nowWibIso()),
+      studentLabel: clampStr(logEntry.studentLabel, 160, 'Mahasiswa UNIKMA'),
+      coursesAdded: clampInt(logEntry.coursesAdded, 0, 5000, 0),
+      coursesUpdated: clampInt(logEntry.coursesUpdated, 0, 5000, 0),
+      tasksAdded: clampInt(logEntry.tasksAdded, 0, 5000, 0),
+      tasksUpdated: clampInt(logEntry.tasksUpdated, 0, 5000, 0),
+      tasksUnchanged: clampInt(logEntry.tasksUnchanged, 0, 5000, 0),
+      summary: clampStr(logEntry.summary, 1000, 'Sinkronisasi SIMAK'),
+      createdAt: serverTimestamp(),
+    })
+  );
+
+  try {
+    const CHUNK = 400;
+    for (let i = 0; i < ops.length; i += CHUNK) {
+      const batch = writeBatch(db);
+      for (const apply of ops.slice(i, i + CHUNK)) {
+        apply(batch);
+      }
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteSyncLogDoc(uid: string, logId: string): Promise<void> {
+  const id = sanitizeDocId(logId, 'sync');
+  const path = `users/${uid}/syncLogs/${id}`;
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'syncLogs', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 export async function clearAllUserDataDocs(uid: string): Promise<void> {
   const subcollections = [
     'courses',
@@ -813,6 +1136,7 @@ export async function clearAllUserDataDocs(uid: string): Promise<void> {
     'aiHistory',
     'smartEvaluations',
     'topsisComparisons',
+    'syncLogs',
   ];
 
   try {

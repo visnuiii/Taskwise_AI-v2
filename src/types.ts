@@ -1,4 +1,4 @@
-export type AppPage = 'dashboard' | 'tasks' | 'courses' | 'assistant';
+export type AppPage = 'dashboard' | 'tasks' | 'courses' | 'spk' | 'sync' | 'assistant';
 
 export type TaskStatus = 'Belum Mulai' | 'Dikerjakan' | 'Selesai';
 
@@ -35,6 +35,18 @@ export interface SmartCriterion {
   scales: CriterionScale[];
 }
 
+export type DataSource = 'manual' | 'simak';
+
+export interface SimakCourseMeta {
+  idjadwal?: string;
+  kelas?: string;
+  hari?: string;
+  jamMulai?: string;
+  jamSelesai?: string;
+  ruang?: string;
+  syncedAt?: string;
+}
+
 export interface Course {
   id: string;
   code: string;
@@ -43,6 +55,9 @@ export interface Course {
   sks: number;
   accentColor: AccentColor;
   hexColor: string;
+  source?: DataSource;
+  externalId?: string;
+  externalMeta?: SimakCourseMeta;
 }
 
 // 1-5 integer scores matching visnuiii/Taskwise-AI_ SmartCalculator.php
@@ -63,6 +78,29 @@ export interface SmartCalculationItem {
   weightedValue: number;
 }
 
+export interface ReferenceLink {
+  label: string;
+  url: string;
+}
+
+export type SimakTaskLink = ReferenceLink;
+
+export type SimakSubmissionStatus =
+  | 'Belum Dikerjakan'
+  | 'Terlambat'
+  | 'Sudah Dikumpulkan';
+
+export interface SimakTaskMeta {
+  pertemuan?: number | null;
+  links?: ReferenceLink[];
+  submissionStatus?: SimakSubmissionStatus;
+  submissionUrl?: string | null;
+  submissionNote?: string | null;
+  grade?: string | number | null;
+  remoteHash?: string;
+  syncedAt?: string;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -79,6 +117,10 @@ export interface Task {
   createdAt: string; // ISO timestamp
   completedAt?: string | null;
   completedDayIndex?: number; // 0=Sen..6=Min for weekly chart
+  source?: DataSource;
+  externalId?: string;
+  referenceLinks?: ReferenceLink[];
+  externalMeta?: SimakTaskMeta;
 }
 
 export interface SubtaskItem {
@@ -143,3 +185,51 @@ export interface PrioritySnapshot {
   criticalCount: number;
   reason: string;
 }
+
+export type SpkMethod = 'smart' | 'topsis';
+
+export type CriterionCode = 'C1' | 'C2' | 'C3' | 'C4' | 'C5';
+
+export type SpkWeights = Record<CriterionCode, number>;
+
+export interface TopsisComparisonRankingItem {
+  taskId: string;
+  title: string;
+  courseCode: string;
+  score: number;
+  closeness?: number;
+  rank: number;
+}
+
+export interface TopsisComparisonRecord {
+  id: string;
+  timestamp: string; // ISO timestamp with +07:00 WIB offset
+  summary: string;
+  smartRankings: TopsisComparisonRankingItem[];
+  topsisRankings: TopsisComparisonRankingItem[];
+}
+
+export type SyncMode = 'auto_express' | 'json_import';
+
+export interface SyncLogEntry {
+  id: string;
+  mode: SyncMode;
+  timestamp: string; // ISO WIB timestamp
+  studentLabel: string;
+  coursesAdded: number;
+  coursesUpdated: number;
+  tasksAdded: number;
+  tasksUpdated: number;
+  tasksUnchanged: number;
+  summary: string;
+}
+
+export interface SimakReachabilityStatus {
+  reachable: boolean;
+  cloudflareBlocked: boolean;
+  httpStatus: number;
+  message: string;
+  checkedAt: string;
+}
+
+

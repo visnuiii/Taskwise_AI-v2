@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { Course, SmartScoreValues, Task, TaskStatus } from '../types';
+import type { Course, ReferenceLink, SmartScoreValues, Task, TaskStatus } from '../types';
 import {
   calculateSmartBreakdown,
   fromDateTimeLocalWib,
@@ -11,6 +11,7 @@ import {
   suggestScoresFromMetadata,
   toDateTimeLocalWib,
 } from '../utils/smart';
+import { getTaskReferenceLinks, sanitizeHttpUrl } from '../utils/simakSync';
 import { useAnimatedMount } from './MotionPrimitives';
 
 interface TaskModalProps {
@@ -40,6 +41,7 @@ export function TaskModal({ open, editingTask, courses, onClose, onSave }: TaskM
   const [gradeWeightPercent, setGradeWeightPercent] = useState('15');
   const [isTeamTask, setIsTeamTask] = useState(false);
   const [scores, setScores] = useState<SmartScoreValues>(DEFAULT_SCORES);
+  const [referenceLinks, setReferenceLinks] = useState<ReferenceLink[]>([]);
   const [error, setError] = useState('');
   const [suggestNote, setSuggestNote] = useState('');
 
@@ -62,6 +64,7 @@ export function TaskModal({ open, editingTask, courses, onClose, onSave }: TaskM
       );
       setIsTeamTask(Boolean(editingTask.isTeamTask));
       setScores({ ...editingTask.scores });
+      setReferenceLinks(getTaskReferenceLinks(editingTask));
     } else {
       const tomorrow = new Date(Date.now() + 2 * 86_400_000);
       tomorrow.setHours(23, 59, 0, 0);
@@ -75,6 +78,7 @@ export function TaskModal({ open, editingTask, courses, onClose, onSave }: TaskM
       setGradeWeightPercent('15');
       setIsTeamTask(false);
       setScores({ ...DEFAULT_SCORES });
+      setReferenceLinks([]);
     }
     setError('');
     setSuggestNote('');
@@ -125,6 +129,22 @@ export function TaskModal({ open, editingTask, courses, onClose, onSave }: TaskM
           : nowWibIso()
         : null;
 
+    const cleanLinks: ReferenceLink[] = [];
+    for (const item of referenceLinks) {
+      const rawUrl = item.url.trim();
+      const rawLabel = item.label.trim();
+      if (!rawUrl && !rawLabel) continue;
+      const safeUrl = sanitizeHttpUrl(rawUrl);
+      if (!safeUrl) {
+        setError(`URL link referensi "${rawLabel || rawUrl}" harus diawali http:// atau https://.`);
+        return;
+      }
+      cleanLinks.push({
+        label: rawLabel || safeUrl,
+        url: safeUrl,
+      });
+    }
+
     onSave(
       {
         title: trimmed,
@@ -141,6 +161,7 @@ export function TaskModal({ open, editingTask, courses, onClose, onSave }: TaskM
         isTeamTask,
         scores,
         completedAt: resolvedCompletedAt,
+        referenceLinks: cleanLinks,
       },
       editingTask?.id
     );
@@ -341,6 +362,78 @@ export function TaskModal({ open, editingTask, courses, onClose, onSave }: TaskM
             {suggestNote && (
               <p className="font-body text-body-sm text-ai-violet-text">{suggestNote}</p>
             )}
+
+            {/* Reference Links Editor (compatible with manual & SIMAK tasks) */}
+            <div className="bg-background-secondary border border-border rounded-md p-3 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-label text-label-sm text-on-surface inline-flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-medium" aria-hidden="true">
+                    bookmarks
+                  </span>
+                  Link Referensi ({referenceLinks.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReferenceLinks((prev) => [...prev, { label: '', url: '' }])
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface border border-border hover:border-medium/50 text-on-surface font-label text-[11px] transition-colors duration-state-change"
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    add_link
+                  </span>
+                  <span>Tambah Link</span>
+                </button>
+              </div>
+              {referenceLinks.length === 0 ? (
+                <p className="font-body text-[12px] text-on-surface-muted">
+                  Tambahkan tautan template, dataset, modul, atau referensi pendukung tugas.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {referenceLinks.map((lnk, idx) => (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <input
+                        type="text"
+                        value={lnk.label}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setReferenceLinks((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, label: val } : item))
+                          );
+                        }}
+                        placeholder="Label (mis. TEMPLATE)"
+                        className="sm:col-span-4 px-2.5 py-1.5 rounded bg-surface border border-border text-on-surface placeholder-on-surface-muted font-body text-[12px] focus:border-crimson focus:outline-none"
+                      />
+                      <input
+                        type="url"
+                        value={lnk.url}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setReferenceLinks((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, url: val } : item))
+                          );
+                        }}
+                        placeholder="https://..."
+                        className="sm:col-span-7 px-2.5 py-1.5 rounded bg-surface border border-border text-on-surface placeholder-on-surface-muted font-mono text-[12px] focus:border-crimson focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        aria-label="Hapus link referensi"
+                        onClick={() =>
+                          setReferenceLinks((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="sm:col-span-1 inline-flex items-center justify-center p-1.5 rounded text-on-surface-muted hover:text-critical hover:bg-critical-tint transition-colors duration-state-change"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          delete
+                        </span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* SMART Criteria 1-5 Live Scoring Matrix */}

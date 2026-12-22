@@ -82,10 +82,58 @@ service cloud.firestore {
     function isValidPreferences(data, userId) {
       return data.ownerId == userId
         && isValidId(data.ownerId)
-        && data.defaultMethod in ['smart']
+        && data.defaultMethod in ['smart', 'topsis']
         && data.hasSeenMigrationPrompt is bool
         && isOptionalStringBounded(data, 'migratedLocalAt', 64)
         && data.updatedAt is timestamp;
+    }
+
+    function isOptionalSource(data) {
+      return !('source' in data) || data.source == null || data.source in ['manual', 'simak'];
+    }
+
+    function isValidCourseExternalMeta(data) {
+      return !('externalMeta' in data)
+        || data.externalMeta == null
+        || (
+          data.externalMeta is map
+          && data.externalMeta.keys().hasOnly(['idjadwal', 'kelas', 'hari', 'jamMulai', 'jamSelesai', 'ruang', 'syncedAt'])
+          && isOptionalStringBounded(data.externalMeta, 'idjadwal', 64)
+          && isOptionalStringBounded(data.externalMeta, 'kelas', 32)
+          && isOptionalStringBounded(data.externalMeta, 'hari', 32)
+          && isOptionalStringBounded(data.externalMeta, 'jamMulai', 24)
+          && isOptionalStringBounded(data.externalMeta, 'jamSelesai', 24)
+          && isOptionalStringBounded(data.externalMeta, 'ruang', 64)
+          && isOptionalStringBounded(data.externalMeta, 'syncedAt', 64)
+        );
+    }
+
+    function isValidUnboundedMapList(arr) {
+      return arr is list
+        && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isOptionalReferenceLinks(data) {
+      return !('referenceLinks' in data)
+        || data.referenceLinks == null
+        || isValidUnboundedMapList(data.referenceLinks);
+    }
+
+    function isValidTaskExternalMeta(data) {
+      return !('externalMeta' in data)
+        || data.externalMeta == null
+        || (
+          data.externalMeta is map
+          && data.externalMeta.keys().hasOnly(['pertemuan', 'links', 'submissionStatus', 'submissionUrl', 'submissionNote', 'grade', 'remoteHash', 'syncedAt'])
+          && isOptionalNumberRange(data.externalMeta, 'pertemuan', 0, 100)
+          && (!('links' in data.externalMeta) || data.externalMeta.links == null || isValidUnboundedMapList(data.externalMeta.links))
+          && (!('submissionStatus' in data.externalMeta) || data.externalMeta.submissionStatus == null || data.externalMeta.submissionStatus in ['Belum Dikerjakan', 'Terlambat', 'Sudah Dikumpulkan'])
+          && isOptionalStringBounded(data.externalMeta, 'submissionUrl', 2000)
+          && isOptionalStringBounded(data.externalMeta, 'submissionNote', 600)
+          && (!('grade' in data.externalMeta) || data.externalMeta.grade == null || (data.externalMeta.grade is string && data.externalMeta.grade.size() <= 24) || (data.externalMeta.grade is int) || (data.externalMeta.grade is float))
+          && isOptionalStringBounded(data.externalMeta, 'remoteHash', 64)
+          && isOptionalStringBounded(data.externalMeta, 'syncedAt', 64)
+        );
     }
 
     function isValidCourse(data, userId) {
@@ -97,6 +145,9 @@ service cloud.firestore {
         && data.sks is int && data.sks >= 1 && data.sks <= 10
         && data.accentColor in ['medium', 'ai-violet', 'success', 'high', 'crimson', 'low']
         && data.hexColor is string && data.hexColor.size() == 7 && data.hexColor.matches('^#[0-9a-fA-F]{6}$')
+        && isOptionalSource(data)
+        && isOptionalStringBounded(data, 'externalId', 128)
+        && isValidCourseExternalMeta(data)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -117,6 +168,10 @@ service cloud.firestore {
         && isValidScoreMap(data.scores)
         && isStringBounded(data.createdAtIso, 1, 64)
         && isOptionalStringBounded(data, 'completedAt', 64)
+        && isOptionalSource(data)
+        && isOptionalStringBounded(data, 'externalId', 128)
+        && isOptionalReferenceLinks(data)
+        && isValidTaskExternalMeta(data)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -193,6 +248,21 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidSyncLog(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.mode in ['auto_express', 'json_import']
+        && isStringBounded(data.timestamp, 1, 64)
+        && isStringBounded(data.studentLabel, 1, 160)
+        && data.coursesAdded is int && data.coursesAdded >= 0 && data.coursesAdded <= 5000
+        && data.coursesUpdated is int && data.coursesUpdated >= 0 && data.coursesUpdated <= 5000
+        && data.tasksAdded is int && data.tasksAdded >= 0 && data.tasksAdded <= 5000
+        && data.tasksUpdated is int && data.tasksUpdated >= 0 && data.tasksUpdated <= 5000
+        && data.tasksUnchanged is int && data.tasksUnchanged >= 0 && data.tasksUnchanged <= 5000
+        && isStringBounded(data.summary, 0, 1000)
+        && data.createdAt is timestamp;
+    }
+
     // === Strict User-Isolated Collections ===
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
@@ -239,7 +309,7 @@ service cloud.firestore {
         allow create: if isValidId(userId) && isValidId(courseId)
           && isVerifiedOwner(userId)
           && incoming().keys().hasAll(['ownerId', 'code', 'name', 'lecturer', 'sks', 'accentColor', 'hexColor', 'createdAt', 'updatedAt'])
-          && incoming().keys().hasOnly(['ownerId', 'code', 'name', 'lecturer', 'sks', 'accentColor', 'hexColor', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'code', 'name', 'lecturer', 'sks', 'accentColor', 'hexColor', 'source', 'externalId', 'externalMeta', 'createdAt', 'updatedAt'])
           && isValidCourse(incoming(), userId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -249,7 +319,7 @@ service cloud.firestore {
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'lecturer', 'sks', 'accentColor', 'hexColor', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'lecturer', 'sks', 'accentColor', 'hexColor', 'source', 'externalId', 'externalMeta', 'updatedAt']);
         allow delete: if isValidId(userId) && isValidId(courseId) && isVerifiedOwner(userId);
       }
 
@@ -260,7 +330,7 @@ service cloud.firestore {
         allow create: if isValidId(userId) && isValidId(taskId)
           && isVerifiedOwner(userId)
           && incoming().keys().hasAll(['ownerId', 'title', 'description', 'courseCode', 'dueDate', 'status', 'progress', 'isTeamTask', 'scores', 'createdAtIso', 'createdAt', 'updatedAt'])
-          && incoming().keys().hasOnly(['ownerId', 'title', 'shortTitle', 'description', 'courseCode', 'dueDate', 'status', 'progress', 'estimatedHours', 'isTeamTask', 'gradeWeightPercent', 'scores', 'createdAtIso', 'completedAt', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'title', 'shortTitle', 'description', 'courseCode', 'dueDate', 'status', 'progress', 'estimatedHours', 'isTeamTask', 'gradeWeightPercent', 'scores', 'createdAtIso', 'completedAt', 'source', 'externalId', 'referenceLinks', 'externalMeta', 'createdAt', 'updatedAt'])
           && isValidTask(incoming(), userId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -271,7 +341,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().createdAtIso == existing().createdAtIso
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'shortTitle', 'description', 'courseCode', 'dueDate', 'status', 'progress', 'estimatedHours', 'isTeamTask', 'gradeWeightPercent', 'scores', 'completedAt', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'shortTitle', 'description', 'courseCode', 'dueDate', 'status', 'progress', 'estimatedHours', 'isTeamTask', 'gradeWeightPercent', 'scores', 'completedAt', 'source', 'externalId', 'referenceLinks', 'externalMeta', 'updatedAt']);
         allow delete: if isValidId(userId) && isValidId(taskId) && isVerifiedOwner(userId);
 
         // Per-task subtasks (Master Gate verifies parent task exists & belongs to user)
@@ -370,6 +440,20 @@ service cloud.firestore {
           && incoming().createdAt == request.time;
         allow update: if false;
         allow delete: if isValidId(userId) && isValidId(comparisonId) && isVerifiedOwner(userId);
+      }
+
+      // Per-user SIMAK Campus Sync history logs
+      match /syncLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(logId)
+          && isVerifiedOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'mode', 'timestamp', 'studentLabel', 'coursesAdded', 'coursesUpdated', 'tasksAdded', 'tasksUpdated', 'tasksUnchanged', 'summary', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'mode', 'timestamp', 'studentLabel', 'coursesAdded', 'coursesUpdated', 'tasksAdded', 'tasksUpdated', 'tasksUnchanged', 'summary', 'createdAt'])
+          && isValidSyncLog(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(logId) && isVerifiedOwner(userId);
       }
     }
   }

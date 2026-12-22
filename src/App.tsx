@@ -12,16 +12,22 @@ import type {
   Course,
   PriorityAnalysisResult,
   PrioritySnapshot,
+  SpkMethod,
+  SyncLogEntry,
   Task,
   TaskBreakdown,
+  TopsisComparisonRecord,
   UserProfile,
 } from './types';
 import { auth, isQuotaExceededError } from './firebase';
 import {
+  applySimakSyncBatch,
   clearAllUserDataDocs,
   deleteAiHistoryDoc,
   deleteCourseDoc,
+  deleteSyncLogDoc,
   deleteTaskDoc,
+  deleteTopsisComparisonDoc,
   getLegacyLocalData,
   hasHandledLegacyMigrationLocally,
   loadUserWorkspace,
@@ -33,12 +39,14 @@ import {
   saveAiBreakdownDoc,
   saveCourseDoc,
   saveTaskDoc,
+  saveTopsisComparisonDoc,
   toggleSubtaskCompletedDoc,
   updateTaskStatusDoc,
   updateUserPreferencesDoc,
   updateUserProfileDoc,
 } from './utils/userStore';
 import type { LegacyLocalState } from './utils/userStore';
+import type { SimakDiffPreview } from './utils/simakSync';
 import {
   calculateSmartScore,
   formatTodayLabelWIB,
@@ -59,6 +67,8 @@ import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { TasksSmartPage } from './pages/TasksSmartPage';
 import { CoursesPage } from './pages/CoursesPage';
+import { SpkComparisonPage } from './pages/SpkComparisonPage';
+import { CampusSyncPage } from './pages/CampusSyncPage';
 import { AiAssistantPage } from './pages/AiAssistantPage';
 
 const EMPTY_PROFILE: UserProfile = {
@@ -90,6 +100,9 @@ export default function App() {
   const [breakdowns, setBreakdowns] = useState<Record<string, TaskBreakdown>>({});
   const [history, setHistory] = useState<AiHistoryEntry[]>([]);
   const [prioritySnapshots, setPrioritySnapshots] = useState<PrioritySnapshot[]>([]);
+  const [topsisComparisons, setTopsisComparisons] = useState<TopsisComparisonRecord[]>([]);
+  const [syncLogs, setSyncLogs] = useState<SyncLogEntry[]>([]);
+  const [preferredMethod, setPreferredMethod] = useState<SpkMethod>('smart');
 
   // Legacy opt-in migration state
   const [legacyData, setLegacyData] = useState<LegacyLocalState | null>(null);
@@ -126,6 +139,9 @@ export default function App() {
     setBreakdowns({});
     setHistory([]);
     setPrioritySnapshots([]);
+    setTopsisComparisons([]);
+    setSyncLogs([]);
+    setPreferredMethod('smart');
     setSelectedTaskId(null);
     setAiPreselectedTaskId(null);
     setCourseFilterForTasks('');
@@ -209,6 +225,9 @@ export default function App() {
         setBreakdowns(ws.breakdowns);
         setHistory(ws.history);
         setPrioritySnapshots(ws.prioritySnapshots);
+        setTopsisComparisons(ws.topsisComparisons);
+        setSyncLogs(ws.syncLogs);
+        setPreferredMethod(ws.preferences.defaultMethod);
         setSelectedTaskId(ws.tasks[0]?.id ?? null);
 
         const foundLegacy = getLegacyLocalData();
@@ -359,13 +378,25 @@ export default function App() {
 
     try {
       const saved = await saveTaskDoc(firebaseUser.uid, payload, createdAtIso, existingId);
+      const mergedSaved: Task = existingTask
+        ? {
+            ...existingTask,
+            ...saved,
+            externalMeta: existingTask.externalMeta
+              ? {
+                  ...existingTask.externalMeta,
+                  links: saved.referenceLinks ?? existingTask.externalMeta.links,
+                }
+              : undefined,
+          }
+        : saved;
       const nextTasks = existingId
-        ? tasks.map((t) => (t.id === existingId ? saved : t))
-        : [saved, ...tasks];
+        ? tasks.map((t) => (t.id === existingId ? mergedSaved : t))
+        : [mergedSaved, ...tasks];
 
       setTasks(nextTasks);
-      setSelectedTaskId(saved.id);
-      triggerTaskFlash(saved.id);
+      setSelectedTaskId(mergedSaved.id);
+      triggerTaskFlash(mergedSaved.id);
 
       const snap = createSnapshotFromTasks(
         nextTasks,
@@ -608,11 +639,93 @@ export default function App() {
       setBreakdowns({});
       setHistory([]);
       setPrioritySnapshots([]);
+      setTopsisComparisons([]);
+      setSyncLogs([]);
       setSelectedTaskId(null);
       setCourseFilterForTasks('');
       showToast('Seluruh data pada akun ini berhasil dihapus.', 'info');
     } catch (err) {
       reportError(err, 'Gagal menghapus data akun.');
+    }
+  };
+
+  const handleChangePreferredMethod = async (method: SpkMethod) => {
+    if (!firebaseUser) return;
+    setPreferredMethod(method);
+    try {
+      await updateUserPreferencesDoc(firebaseUser.uid, { defaultMethod: method });
+      showToast(
+        `Metode SPK utama diubah ke ${method === 'topsis' ? 'TOPSIS' : 'SMART'}.`,
+        'success'
+      );
+    } catch (err) {
+      reportError(err, 'Gagal menyimpan preferensi metode SPK.');
+    }
+  };
+
+  const handleSaveTopsisComparison = async (record: TopsisComparisonRecord) => {
+    if (!firebaseUser) return;
+    try {
+      await saveTopsisComparisonDoc(firebaseUser.uid, record);
+      setTopsisComparisons((prev) => [record, ...prev.slice(0, 29)]);
+      showToast('Evaluasi perbandingan SMART vs TOPSIS berhasil disimpan.', 'success');
+    } catch (err) {
+      reportError(err, 'Gagal menyimpan riwayat evaluasi SPK.');
+    }
+  };
+
+  const handleDeleteTopsisComparison = async (comparisonId: string) => {
+    if (!firebaseUser) return;
+    try {
+      await deleteTopsisComparisonDoc(firebaseUser.uid, comparisonId);
+      setTopsisComparisons((prev) => prev.filter((c) => c.id !== comparisonId));
+      showToast('Riwayat evaluasi SPK dihapus.', 'success');
+    } catch (err) {
+      reportError(err, 'Gagal menghapus riwayat evaluasi SPK.');
+    }
+  };
+
+  const handleApplySimakSync = async (
+    diff: SimakDiffPreview,
+    logEntry: SyncLogEntry
+  ) => {
+    if (!firebaseUser) return;
+    try {
+      await applySimakSyncBatch(firebaseUser.uid, diff, logEntry);
+      const ws = await loadUserWorkspace(firebaseUser);
+      setCourses(ws.courses);
+      setTasks(ws.tasks);
+      setSyncLogs(ws.syncLogs);
+      if (!selectedTaskId && ws.tasks[0]) {
+        setSelectedTaskId(ws.tasks[0].id);
+      }
+
+      const snap = createSnapshotFromTasks(
+        ws.tasks,
+        logEntry.timestamp,
+        `Sinkronisasi SIMAK (${logEntry.tasksAdded} baru, ${logEntry.tasksUpdated} update)`
+      );
+      setPrioritySnapshots((prev) => [...prev.slice(-29), snap]);
+      void recordSmartEvaluationDoc(firebaseUser.uid, snap).catch(() => {});
+
+      showToast(
+        `Sinkronisasi selesai: +${logEntry.tasksAdded} tugas baru, ${logEntry.tasksUpdated} diperbarui.`,
+        'success'
+      );
+    } catch (err) {
+      reportError(err, 'Gagal menyimpan hasil sinkronisasi SIMAK ke Cloud Firestore.');
+      throw err;
+    }
+  };
+
+  const handleDeleteSyncLog = async (logId: string) => {
+    if (!firebaseUser) return;
+    try {
+      await deleteSyncLogDoc(firebaseUser.uid, logId);
+      setSyncLogs((prev) => prev.filter((l) => l.id !== logId));
+      showToast('Riwayat sinkronisasi dihapus.', 'success');
+    } catch (err) {
+      reportError(err, 'Gagal menghapus riwayat sinkronisasi.');
     }
   };
 
@@ -867,6 +980,35 @@ export default function App() {
             </button>
           ),
         };
+      case 'spk':
+        return {
+          breadcrumb: 'TaskWise AI / Perbandingan SPK',
+          title: 'Perbandingan Metode SPK',
+          subtitle: 'Evaluasi objektif ranking tugas dengan SMART (utama) dan TOPSIS (pembanding).',
+          headerRight: (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-surface border border-border font-mono text-mono-sm text-on-surface-secondary">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  preferredMethod === 'topsis' ? 'bg-ai-violet' : 'bg-crimson'
+                }`}
+                aria-hidden="true"
+              />
+              <span>Aktif: {preferredMethod === 'topsis' ? 'TOPSIS' : 'SMART'}</span>
+            </div>
+          ),
+        };
+      case 'sync':
+        return {
+          breadcrumb: 'TaskWise AI / Sinkronisasi SIMAK',
+          title: 'Sinkronisasi SIMAK UNIKMA',
+          subtitle: 'Tarik mata kuliah & tugas secara read-only lewat Automatic Sync atau JSON Importer.',
+          headerRight: (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-surface border border-border font-mono text-mono-sm text-on-surface-secondary">
+              <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true" />
+              <span>Read-Only • Aman</span>
+            </div>
+          ),
+        };
       case 'assistant':
         return {
           breadcrumb: 'TaskWise AI / Asisten AI',
@@ -964,6 +1106,7 @@ export default function App() {
             initialCourseFilter={courseFilterForTasks}
             selectedTaskId={selectedTaskId}
             lastMutatedTaskId={lastMutatedTaskId}
+            preferredMethod={preferredMethod}
             onSelectTask={setSelectedTaskId}
             onAddTask={() => {
               setEditingTask(null);
@@ -981,6 +1124,7 @@ export default function App() {
             }}
             onResetViewMode={() => setTasksViewMode('list')}
             onClearCourseFilter={() => setCourseFilterForTasks('')}
+            onOpenSpkComparison={() => setActivePage('spk')}
           />
         )}
 
@@ -998,6 +1142,39 @@ export default function App() {
               setTasksViewMode('list');
               setActivePage('tasks');
             }}
+          />
+        )}
+
+        {activePage === 'spk' && (
+          <SpkComparisonPage
+            tasks={tasks}
+            courses={courses}
+            preferredMethod={preferredMethod}
+            comparisons={topsisComparisons}
+            onChangePreferredMethod={(m) => void handleChangePreferredMethod(m)}
+            onSaveComparison={handleSaveTopsisComparison}
+            onDeleteComparison={(id) => void handleDeleteTopsisComparison(id)}
+            onInspectTask={(taskId) => {
+              setSelectedTaskId(taskId);
+              setCourseFilterForTasks('');
+              setActivePage('tasks');
+            }}
+            onAddTask={() => {
+              setEditingTask(null);
+              setTaskModalOpen(true);
+            }}
+          />
+        )}
+
+        {activePage === 'sync' && (
+          <CampusSyncPage
+            firebaseUser={firebaseUser}
+            courses={courses}
+            tasks={tasks}
+            syncLogs={syncLogs}
+            onApplySync={handleApplySimakSync}
+            onDeleteSyncLog={handleDeleteSyncLog}
+            onShowToast={showToast}
           />
         )}
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Course, PriorityLevel, Task, TaskStatus } from '../types';
+import type { Course, PriorityLevel, SpkMethod, Task, TaskStatus } from '../types';
 import {
   calculateSmartBreakdown,
   formatDateTimeWIB,
@@ -10,6 +10,12 @@ import {
   getStatusBadge,
   SMART_CRITERIA,
 } from '../utils/smart';
+import { runTopsisEngine } from '../utils/spkEngine';
+import {
+  getReferenceLinkVisualMeta,
+  getTaskReferenceLinks,
+  sanitizeHttpUrl,
+} from '../utils/simakSync';
 
 interface TasksSmartPageProps {
   tasks: Task[];
@@ -18,6 +24,7 @@ interface TasksSmartPageProps {
   initialCourseFilter?: string;
   selectedTaskId: string | null;
   lastMutatedTaskId?: string | null;
+  preferredMethod?: SpkMethod;
   onSelectTask: (taskId: string) => void;
   onAddTask: () => void;
   onEditTask: (task: Task) => void;
@@ -26,9 +33,10 @@ interface TasksSmartPageProps {
   onBreakdownWithAi: (taskId: string) => void;
   onResetViewMode: () => void;
   onClearCourseFilter: () => void;
+  onOpenSpkComparison?: () => void;
 }
 
-type SortOption = 'smart' | 'due' | 'created';
+type SortOption = 'smart' | 'topsis' | 'due' | 'created';
 
 const PAGE_SIZE = 6;
 
@@ -47,6 +55,7 @@ export function TasksSmartPage({
   initialCourseFilter = '',
   selectedTaskId,
   lastMutatedTaskId,
+  preferredMethod = 'smart',
   onSelectTask,
   onAddTask,
   onEditTask,
@@ -55,12 +64,13 @@ export function TasksSmartPage({
   onBreakdownWithAi,
   onResetViewMode,
   onClearCourseFilter,
+  onOpenSpkComparison,
 }: TasksSmartPageProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'' | TaskStatus>('');
   const [courseFilter, setCourseFilter] = useState(initialCourseFilter);
   const [priorityFilter, setPriorityFilter] = useState<'' | PriorityLevel>('');
-  const [sortBy, setSortBy] = useState<SortOption>('smart');
+  const [sortBy, setSortBy] = useState<SortOption>(preferredMethod === 'topsis' ? 'topsis' : 'smart');
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -73,19 +83,22 @@ export function TasksSmartPage({
     [courses]
   );
 
-  const enrichedTasks = useMemo(
-    () =>
-      tasks.map((t) => {
-        const calc = calculateSmartBreakdown(t.scores);
-        return {
-          ...t,
-          smartScore: calc.smartScore,
-          priority: calc.priority,
-          breakdown: calc.items,
-        };
-      }),
-    [tasks]
-  );
+  const enrichedTasks = useMemo(() => {
+    const topsisResult = runTopsisEngine(tasks);
+    const topsisMap = new Map(topsisResult.rows.map((r) => [r.taskId, r]));
+    return tasks.map((t) => {
+      const calc = calculateSmartBreakdown(t.scores);
+      const tRow = topsisMap.get(t.id);
+      return {
+        ...t,
+        smartScore: calc.smartScore,
+        priority: calc.priority,
+        breakdown: calc.items,
+        topsisScore: tRow?.topsisScore ?? 0,
+        topsisCloseness: tRow?.closeness ?? 0,
+      };
+    });
+  }, [tasks]);
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -105,6 +118,8 @@ export function TasksSmartPage({
       list.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
     } else if (sortBy === 'created') {
       list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    } else if (sortBy === 'topsis') {
+      list.sort((a, b) => b.topsisScore - a.topsisScore);
     } else {
       list.sort((a, b) => b.smartScore - a.smartScore);
     }
@@ -228,6 +243,7 @@ export function TasksSmartPage({
             className="w-full px-3 py-2 rounded bg-background-secondary border border-border text-on-surface font-body text-body-sm focus:border-crimson focus-visible:ring-2 focus-visible:ring-crimson focus:outline-none transition-colors duration-state-change"
           >
             <option value="smart">Skor SMART ↓</option>
+            <option value="topsis">Skor TOPSIS ↓</option>
             <option value="due">Tenggat Terdekat</option>
             <option value="created">Tanggal Dibuat</option>
           </select>
@@ -376,9 +392,31 @@ export function TasksSmartPage({
                             style={{ animationDelay: `${40 + idx * 45}ms` }}
                           >
                             <td className="px-4 py-3.5">
-                              <span className="font-title text-title-sm text-on-surface block">
-                                {task.shortTitle ?? task.title}
-                              </span>
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-title text-title-sm text-on-surface truncate">
+                                  {task.shortTitle ?? task.title}
+                                </span>
+                                {task.source === 'simak' && (
+                                  <span className="px-1.5 py-0.5 rounded-sm bg-ai-violet-tint border border-ai-violet/30 font-mono text-[10px] text-ai-violet-text shrink-0">
+                                    SIMAK
+                                  </span>
+                                )}
+                                {(() => {
+                                  const linkCount = getTaskReferenceLinks(task).length;
+                                  if (linkCount === 0) return null;
+                                  return (
+                                    <span
+                                      title={`${linkCount} link referensi`}
+                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm bg-background-secondary border border-border font-mono text-[10px] text-on-surface-secondary shrink-0"
+                                    >
+                                      <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                                        link
+                                      </span>
+                                      {linkCount}
+                                    </span>
+                                  );
+                                })()}
+                              </div>
                             </td>
                             <td
                               className={`px-4 py-3.5 font-mono text-mono-sm whitespace-nowrap ${mkColor.text}`}
@@ -473,9 +511,28 @@ export function TasksSmartPage({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <span className={`font-mono text-mono-sm ${mkColor.text}`}>
-                            {task.courseCode}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`font-mono text-mono-sm ${mkColor.text}`}>
+                              {task.courseCode}
+                            </span>
+                            {task.source === 'simak' && (
+                              <span className="px-1.5 py-0.5 rounded-sm bg-ai-violet-tint border border-ai-violet/30 font-mono text-[10px] text-ai-violet-text">
+                                SIMAK
+                              </span>
+                            )}
+                            {(() => {
+                              const linkCount = getTaskReferenceLinks(task).length;
+                              if (linkCount === 0) return null;
+                              return (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm bg-background-secondary border border-border font-mono text-[10px] text-on-surface-secondary">
+                                  <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                                    link
+                                  </span>
+                                  {linkCount}
+                                </span>
+                              );
+                            })()}
+                          </div>
                           <h3 className="font-title text-title-sm text-on-surface">
                             {task.shortTitle ?? task.title}
                           </h3>
@@ -620,6 +677,132 @@ export function TasksSmartPage({
                 </div>
               </div>
 
+              {(() => {
+                const refLinks = getTaskReferenceLinks(inspectedTask);
+                if (refLinks.length === 0) return null;
+                return (
+                  <div className="bg-background-secondary border border-border rounded p-3 flex flex-col gap-2 text-[12px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-on-surface inline-flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px] text-medium" aria-hidden="true">
+                          bookmarks
+                        </span>
+                        Link Referensi
+                      </span>
+                      <span className="font-mono text-[11px] text-on-surface-muted tabular-nums">
+                        {refLinks.length} tautan
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      {refLinks.map((lnk, idx) => {
+                        const visual = getReferenceLinkVisualMeta(lnk);
+                        return (
+                          <a
+                            key={`${lnk.url}-${idx}`}
+                            href={lnk.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group flex items-center justify-between gap-2 px-2.5 py-2 rounded bg-surface border border-border hover:border-medium/50 transition-colors duration-state-change"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={`material-symbols-outlined text-[17px] shrink-0 ${visual.accentClass}`}
+                                aria-hidden="true"
+                              >
+                                {visual.icon}
+                              </span>
+                              <div className="min-w-0">
+                                <span className="font-label text-[12px] text-on-surface block break-words">
+                                  {lnk.label}
+                                </span>
+                                <span className="font-mono text-[10px] text-on-surface-muted block truncate">
+                                  {visual.typeLabel}
+                                </span>
+                              </div>
+                            </div>
+                            <span
+                              className="material-symbols-outlined text-[15px] text-on-surface-muted group-hover:text-medium shrink-0 transition-colors duration-state-change"
+                              aria-hidden="true"
+                            >
+                              open_in_new
+                            </span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {inspectedTask.source === 'simak' && inspectedTask.externalMeta && (
+                <div className="bg-background-secondary border border-ai-violet/30 rounded p-3 flex flex-col gap-2 text-[12px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-label text-ai-violet-text inline-flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        assignment_turned_in
+                      </span>
+                      Pengumpulan Mahasiswa
+                    </span>
+                    {inspectedTask.externalMeta.pertemuan && (
+                      <span className="font-mono text-[11px] text-on-surface-muted">
+                        Pertemuan {inspectedTask.externalMeta.pertemuan}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-on-surface-secondary">
+                      Status:{' '}
+                      <strong
+                        className={
+                          inspectedTask.externalMeta.submissionStatus === 'Sudah Dikumpulkan'
+                            ? 'text-success'
+                            : inspectedTask.externalMeta.submissionStatus === 'Terlambat'
+                              ? 'text-critical'
+                              : 'text-high'
+                        }
+                      >
+                        {inspectedTask.externalMeta.submissionStatus ?? '-'}
+                      </strong>
+                    </span>
+                    {inspectedTask.externalMeta.grade !== null &&
+                      inspectedTask.externalMeta.grade !== undefined && (
+                        <span className="px-2 py-0.5 rounded-sm bg-success/15 border border-success/30 font-mono text-[11px] text-success">
+                          Nilai: {inspectedTask.externalMeta.grade}
+                        </span>
+                      )}
+                  </div>
+                  {inspectedTask.externalMeta.submissionNote && (
+                    <p className="text-on-surface-secondary font-body text-[11px]">
+                      Catatan: {inspectedTask.externalMeta.submissionNote}
+                    </p>
+                  )}
+                  {sanitizeHttpUrl(inspectedTask.externalMeta.submissionUrl) ? (
+                    <a
+                      href={sanitizeHttpUrl(inspectedTask.externalMeta.submissionUrl) ?? '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-between gap-2 px-2.5 py-2 rounded bg-surface border border-ai-violet/30 hover:border-ai-violet/60 text-ai-violet-text transition-colors duration-state-change"
+                    >
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">
+                          upload_file
+                        </span>
+                        <span className="font-label text-[12px] truncate">
+                          Link Jawaban Mahasiswa
+                        </span>
+                      </span>
+                      <span className="material-symbols-outlined text-[15px] shrink-0" aria-hidden="true">
+                        open_in_new
+                      </span>
+                    </a>
+                  ) : (
+                    <p className="font-body text-[11px] text-on-surface-muted">
+                      Belum ada link jawaban pengumpulan mahasiswa.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Smooth Task Progress Bar */}
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between text-[11px] font-mono">
@@ -631,6 +814,30 @@ export function TasksSmartPage({
                     className="h-full rounded-full bg-success transition-all duration-500 ease-out"
                     style={{ width: `${inspectedTask.progress}%` }}
                   />
+                </div>
+              </div>
+
+              {/* TOPSIS Cross-Check Badge */}
+              <div className="bg-ai-violet-tint/40 border border-ai-violet/30 rounded p-2.5 flex items-center justify-between gap-2 text-[12px]">
+                <div className="flex flex-col">
+                  <span className="font-label text-ai-violet-text">Pembanding TOPSIS</span>
+                  <span className="font-mono text-[11px] text-on-surface-muted tabular-nums">
+                    Cᵢ = {inspectedTask.topsisCloseness.toFixed(4)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-mono-sm font-bold text-ai-violet-text tabular-nums">
+                    {inspectedTask.topsisScore.toFixed(2)}
+                  </span>
+                  {onOpenSpkComparison && (
+                    <button
+                      type="button"
+                      onClick={onOpenSpkComparison}
+                      className="px-2 py-1 rounded-sm bg-surface border border-ai-violet/40 text-ai-violet-text hover:bg-ai-violet/20 font-label text-[11px] transition-colors duration-state-change"
+                    >
+                      Bandingkan
+                    </button>
+                  )}
                 </div>
               </div>
 

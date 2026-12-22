@@ -258,6 +258,472 @@ async function startServer() {
     });
   });
 
+  // === SIMAK UNIKMA Read-Only Sync Endpoints (Ephemeral HTTPS, Zero Credential/Cookie Persistence) ===
+  const SIMAK_API_BASE = "https://simak.unikma.ac.id/api.php";
+  const SIMAK_TIMEOUT_MS = 10_000;
+  const SIMAK_MAX_CLASSES = 25;
+
+  function parseSetCookieHeader(
+    res: globalThis.Response,
+    jar: Map<string, string>
+  ): void {
+    const hdrs = res.headers as Headers & { getSetCookie?: () => string[] };
+    let cookies: string[] = [];
+    if (typeof hdrs.getSetCookie === "function") {
+      cookies = hdrs.getSetCookie();
+    } else {
+      const single = res.headers.get("set-cookie");
+      if (single) {
+        cookies = single.split(/,(?=\s*[^;=]+=)/);
+      }
+    }
+    for (const raw of cookies) {
+      const firstPart = raw.split(";")[0]?.trim();
+      if (!firstPart) continue;
+      const eqIdx = firstPart.indexOf("=");
+      if (eqIdx <= 0) continue;
+      const name = firstPart.slice(0, eqIdx).trim();
+      const val = firstPart.slice(eqIdx + 1).trim();
+      if (!name || /[\r\n;]/.test(name) || /[\r\n;]/.test(val)) continue;
+      if (val === "deleted" || val === "") {
+        jar.delete(name);
+      } else {
+        jar.set(name, val);
+      }
+    }
+  }
+
+  function buildCookieHeader(jar: Map<string, string>): string {
+    const parts: string[] = [];
+    for (const [k, v] of jar.entries()) {
+      parts.push(`${k}=${v}`);
+    }
+    return parts.join("; ");
+  }
+
+  function isCloudflareChallenge(
+    res: globalThis.Response,
+    bodyText: string
+  ): boolean {
+    const mitigated = res.headers.get("cf-mitigated") ?? "";
+    if (mitigated.toLowerCase().includes("challenge")) return true;
+    const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+    const isHtml =
+      contentType.includes("text/html") || bodyText.trimStart().startsWith("<!DOCTYPE") || bodyText.trimStart().startsWith("<html");
+    if (isHtml) {
+      const lower = bodyText.toLowerCase();
+      if (
+        lower.includes("cloudflare") ||
+        lower.includes("just a moment") ||
+        lower.includes("cf-browser-verification") ||
+        lower.includes("challenges.cloudflare.com") ||
+        lower.includes("attention required") ||
+        res.status === 403 ||
+        res.status === 503
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function sanitizeSessionCookieInput(raw: string): string | null {
+    const trimmed = raw.trim();
+    if (!trimmed || /[\r\n]/.test(trimmed) || trimmed.length > 512) return null;
+    const value = trimmed.startsWith("SIMAKSPA=")
+      ? trimmed.slice("SIMAKSPA=".length).trim()
+      : trimmed;
+    if (!value || /[;\s]/.test(value)) return null;
+    return value;
+  }
+
+  interface SimakJsonEnvelope {
+    success?: boolean;
+    data?: Record<string, unknown>;
+    message?: string;
+    code?: string | number;
+    csrf_token?: string;
+  }
+
+  async function simakRequest(
+    route: string,
+    opts: {
+      method?: "GET" | "POST";
+      body?: Record<string, unknown>;
+      query?: Record<string, string>;
+      timeoutMs?: number;
+    },
+    jar: Map<string, string>,
+    csrfHolder: { token: string }
+  ): Promise<{
+    status: number;
+    ok: boolean;
+    cloudflareBlocked: boolean;
+    isJson: boolean;
+    payload: SimakJsonEnvelope | null;
+  }> {
+    const url = new URL(SIMAK_API_BASE);
+    url.searchParams.set("r", route);
+    if (opts.query) {
+      for (const [k, v] of Object.entries(opts.query)) {
+        url.searchParams.set(k, v);
+      }
+    }
+
+    const method = opts.method ?? "GET";
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "User-Agent": "TaskWiseAI-CampusSync/1.0 (+read-only)",
+    };
+
+    const cookieHdr = buildCookieHeader(jar);
+    if (cookieHdr) {
+      headers.Cookie = cookieHdr;
+    }
+
+    if (method !== "GET") {
+      headers["Content-Type"] = "application/json";
+      if (csrfHolder.token) {
+        headers["X-CSRF-Token"] = csrfHolder.token;
+      }
+    }
+
+    const res = await fetch(url.toString(), {
+      method,
+      headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      redirect: "manual",
+      signal: AbortSignal.timeout(opts.timeoutMs ?? SIMAK_TIMEOUT_MS),
+    });
+
+    parseSetCookieHeader(res, jar);
+    const headerCsrf = res.headers.get("x-csrf-token");
+    if (headerCsrf) {
+      csrfHolder.token = headerCsrf.trim();
+    }
+
+    const bodyText = await res.text();
+    if (isCloudflareChallenge(res, bodyText)) {
+      return {
+        status: res.status,
+        ok: false,
+        cloudflareBlocked: true,
+        isJson: false,
+        payload: null,
+      };
+    }
+
+    let payload: SimakJsonEnvelope | null = null;
+    let isJson = false;
+    try {
+      const parsed = JSON.parse(bodyText) as SimakJsonEnvelope;
+      if (parsed && typeof parsed === "object") {
+        payload = parsed;
+        isJson = true;
+        const bodyCsrf =
+          (typeof parsed.csrf_token === "string" && parsed.csrf_token) ||
+          (typeof parsed.data?.csrf_token === "string" && (parsed.data.csrf_token as string)) ||
+          (typeof parsed.data?.csrf === "string" && (parsed.data.csrf as string));
+        if (bodyCsrf) {
+          csrfHolder.token = bodyCsrf.trim();
+        }
+      }
+    } catch {
+      payload = null;
+      isJson = false;
+    }
+
+    return {
+      status: res.status,
+      ok: res.ok && isJson && payload?.success !== false,
+      cloudflareBlocked: false,
+      isJson,
+      payload,
+    };
+  }
+
+  app.get("/api/sync/simak/check", requireFirebaseAuth, async (_req: Request, res: Response) => {
+    const checkedAt = new Date().toISOString();
+    const jar = new Map<string, string>();
+    const csrfHolder = { token: "" };
+    try {
+      const probe = await simakRequest("auth/me", { method: "GET" }, jar, csrfHolder);
+      jar.clear();
+      csrfHolder.token = "";
+
+      if (probe.cloudflareBlocked) {
+        res.json({
+          reachable: false,
+          cloudflareBlocked: true,
+          httpStatus: probe.status,
+          message:
+            "Akses server ke SIMAK diblokir oleh proteksi Cloudflare. Gunakan JSON Importer sebagai fallback aman.",
+          checkedAt,
+        });
+        return;
+      }
+
+      if (probe.isJson && (probe.status === 401 || probe.status === 200)) {
+        res.json({
+          reachable: true,
+          cloudflareBlocked: false,
+          httpStatus: probe.status,
+          message:
+            "Endpoint API SIMAK UNIKMA dapat dijangkau oleh server (belum menguji login akun).",
+          checkedAt,
+        });
+        return;
+      }
+
+      res.json({
+        reachable: false,
+        cloudflareBlocked: false,
+        httpStatus: probe.status,
+        message:
+          `SIMAK merespons status ${probe.status} dengan format tak terduga. Gunakan JSON Importer jika sinkronisasi otomatis gagal.`,
+        checkedAt,
+      });
+    } catch (err) {
+      jar.clear();
+      csrfHolder.token = "";
+      const isTimeout = err instanceof Error && err.name === "TimeoutError";
+      res.status(isTimeout ? 504 : 502).json({
+        reachable: false,
+        cloudflareBlocked: false,
+        httpStatus: isTimeout ? 504 : 502,
+        message: isTimeout
+          ? "Koneksi ke SIMAK UNIKMA melebihi batas waktu (10 detik)."
+          : "Tidak dapat menghubungi server SIMAK UNIKMA dari server saat ini.",
+        checkedAt,
+      });
+    }
+  });
+
+  app.post("/api/sync/simak", requireFirebaseAuth, async (req: Request, res: Response) => {
+    const body = req.body as {
+      username?: unknown;
+      password?: unknown;
+      role?: unknown;
+      sessionCookie?: unknown;
+    };
+
+    const rawUsername = typeof body?.username === "string" ? body.username.trim() : "";
+    const rawPassword = typeof body?.password === "string" ? body.password : "";
+    const rawCookie = typeof body?.sessionCookie === "string" ? body.sessionCookie.trim() : "";
+
+    const useCookieMode = Boolean(rawCookie);
+    if (!useCookieMode && (!rawUsername || !rawPassword)) {
+      res.status(400).json({
+        error: "Masukkan NIM/Username dan Password SIMAK (atau gunakan JSON Importer untuk Google SSO).",
+      });
+      return;
+    }
+
+    if (!useCookieMode && (rawUsername.length > 100 || rawPassword.length > 200)) {
+      res.status(400).json({
+        error: "Format kredensial tidak valid.",
+      });
+      return;
+    }
+
+    // Strict ephemeral session held ONLY in local variables (never persisted or logged)
+    const jar = new Map<string, string>();
+    const csrfHolder = { token: "" };
+    let createdSessionViaLogin = false;
+
+    try {
+      if (useCookieMode) {
+        const cleanVal = sanitizeSessionCookieInput(rawCookie);
+        if (!cleanVal) {
+          res.status(400).json({
+            error: "Format cookie sesi SIMAKSPA tidak valid.",
+          });
+          return;
+        }
+        jar.set("SIMAKSPA", cleanVal);
+        const meCheck = await simakRequest("auth/me", { method: "GET" }, jar, csrfHolder);
+        if (meCheck.cloudflareBlocked) {
+          res.status(422).json({
+            cloudflareBlocked: true,
+            error:
+              "Koneksi ke SIMAK diblokir Cloudflare. Proses dihentikan dengan aman; silakan gunakan JSON Importer.",
+          });
+          return;
+        }
+        if (!meCheck.ok) {
+          res.status(401).json({
+            error: "Cookie sesi SIMAK sudah tidak aktif atau ditolak oleh server kampus.",
+          });
+          return;
+        }
+      } else {
+        // Step 1: Prime ephemeral session & optional CSRF token
+        const prime = await simakRequest("auth/me", { method: "GET" }, jar, csrfHolder);
+        if (prime.cloudflareBlocked) {
+          res.status(422).json({
+            cloudflareBlocked: true,
+            error:
+              "Koneksi ke SIMAK diblokir Cloudflare. Proses dihentikan dengan aman; silakan gunakan JSON Importer.",
+          });
+          return;
+        }
+
+        // Step 2: Ephemeral login (read-only mahasiswa role)
+        const loginRes = await simakRequest(
+          "auth/login",
+          {
+            method: "POST",
+            body: {
+              username: rawUsername,
+              password: rawPassword,
+              role: "mahasiswa",
+            },
+          },
+          jar,
+          csrfHolder
+        );
+
+        if (loginRes.cloudflareBlocked) {
+          res.status(422).json({
+            cloudflareBlocked: true,
+            error:
+              "Login diblokir Cloudflare. Proses dihentikan dengan aman; silakan gunakan JSON Importer.",
+          });
+          return;
+        }
+
+        if (!loginRes.ok) {
+          const serverMsg =
+            typeof loginRes.payload?.message === "string" && loginRes.payload.message.trim()
+              ? loginRes.payload.message.trim().slice(0, 180)
+              : "Login ke SIMAK UNIKMA gagal. Periksa kembali NIM/Username dan Password kamu.";
+          res.status(loginRes.status === 429 ? 429 : 401).json({
+            error: serverMsg,
+          });
+          return;
+        }
+
+        createdSessionViaLogin = true;
+      }
+
+      // Step 3: Read-only course list fetch
+      const kelasRes = await simakRequest("mhs/kelas", { method: "GET" }, jar, csrfHolder);
+      if (kelasRes.cloudflareBlocked) {
+        res.status(422).json({
+          cloudflareBlocked: true,
+          error:
+            "Pengambilan daftar kelas diblokir Cloudflare. Silakan gunakan JSON Importer.",
+        });
+        return;
+      }
+      if (kelasRes.status === 401) {
+        res.status(401).json({
+          error: "Sesi SIMAK tidak diizinkan mengakses daftar kelas mahasiswa.",
+        });
+        return;
+      }
+      if (!kelasRes.ok || !kelasRes.payload?.data) {
+        res.status(502).json({
+          error: "Server SIMAK mengembalikan respons daftar kelas yang tidak valid.",
+        });
+        return;
+      }
+
+      const kelasData = kelasRes.payload.data as {
+        mahasiswa?: { nama?: string; nim?: string };
+        rows?: Array<Record<string, unknown>>;
+      };
+      const allRows = Array.isArray(kelasData.rows) ? kelasData.rows : [];
+      const rows = allRows.slice(0, SIMAK_MAX_CLASSES);
+      const details: Record<string, { tugas: unknown[] }> = {};
+      const warnings: string[] = [];
+
+      if (allRows.length > SIMAK_MAX_CLASSES) {
+        warnings.push(
+          `Hanya ${SIMAK_MAX_CLASSES} dari ${allRows.length} kelas yang ditarik dalam satu sesi demi keamanan koneksi.`
+        );
+      }
+
+      // Step 4: Sequential read-only class detail fetch (tugas per kelas)
+      for (const row of rows) {
+        const idjadwal =
+          row?.idjadwal !== undefined && row?.idjadwal !== null
+            ? String(row.idjadwal).trim()
+            : "";
+        if (!idjadwal) continue;
+
+        const detailRes = await simakRequest(
+          "mhs/kelas/detail",
+          {
+            method: "GET",
+            query: { idjadwal },
+          },
+          jar,
+          csrfHolder
+        );
+
+        if (detailRes.cloudflareBlocked) {
+          res.status(422).json({
+            cloudflareBlocked: true,
+            error:
+              "Pengambilan detail tugas diblokir Cloudflare di tengah proses. Silakan gunakan JSON Importer.",
+          });
+          return;
+        }
+
+        if (detailRes.status === 401) {
+          res.status(401).json({
+            error: "Sesi SIMAK berakhir saat mengambil detail tugas.",
+          });
+          return;
+        }
+
+        if (detailRes.ok && detailRes.payload?.data) {
+          const d = detailRes.payload.data as { tugas?: unknown[] };
+          details[idjadwal] = {
+            tugas: Array.isArray(d.tugas) ? d.tugas : [],
+          };
+        } else {
+          details[idjadwal] = { tugas: [] };
+          const codeLabel = typeof row?.kodemk === "string" ? row.kodemk : idjadwal;
+          warnings.push(`Detail tugas kelas ${codeLabel} gagal dibaca dan dilewati.`);
+        }
+      }
+
+      res.json({
+        mode: "auto_express",
+        fetchedAt: new Date().toISOString(),
+        mahasiswa: kelasData.mahasiswa ?? null,
+        rows,
+        details,
+        warnings,
+      });
+    } catch (err) {
+      const isTimeout = err instanceof Error && err.name === "TimeoutError";
+      res.status(isTimeout ? 504 : 502).json({
+        error: isTimeout
+          ? "Koneksi ke SIMAK UNIKMA melebihi batas waktu. Coba lagi atau gunakan JSON Importer."
+          : "Gagal terhubung ke SIMAK UNIKMA. Gunakan JSON Importer sebagai fallback aman.",
+      });
+    } finally {
+      // Best-effort logout when we opened a session via username/password
+      if (createdSessionViaLogin && jar.size > 0) {
+        try {
+          await simakRequest(
+            "auth/logout",
+            { method: "POST", body: {}, timeoutMs: 5_000 },
+            jar,
+            csrfHolder
+          );
+        } catch {
+          // Ignore logout errors; session cookie is discarded below regardless
+        }
+      }
+      jar.clear();
+      csrfHolder.token = "";
+    }
+  });
+
   // Mirror visnuiii/Taskwise-AI_ priorityInsight contract via Gemini Interactions API
   app.post("/api/ai/priority-analysis", requireFirebaseAuth, async (req: Request, res: Response) => {
     if (!process.env.GEMINI_API_KEY) {

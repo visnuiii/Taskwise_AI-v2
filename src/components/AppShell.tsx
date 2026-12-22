@@ -25,6 +25,8 @@ const NAV_ITEMS: Array<{
   { id: 'dashboard', label: 'Overview', icon: 'dashboard' },
   { id: 'tasks', label: 'Tugas & SMART', icon: 'task_alt' },
   { id: 'courses', label: 'Mata Kuliah', icon: 'menu_book' },
+  { id: 'spk', label: 'Perbandingan SPK', icon: 'compare_arrows' },
+  { id: 'sync', label: 'Sinkronisasi SIMAK', icon: 'sync' },
   { id: 'assistant', label: 'Asisten AI', icon: 'auto_awesome', violetIcon: true },
 ];
 
